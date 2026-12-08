@@ -20,6 +20,7 @@ import direction
 import editing
 import engines
 import models
+import scenes
 import secrets
 import re
 from PIL import Image, ImageOps
@@ -30,6 +31,15 @@ LOCK = threading.Lock()
 JOB_LOCK = threading.Lock()
 STATUS = {'state': 'idle'}
 PORT = 8793
+
+
+def take_count(data):
+    count = data.get('count', 1)
+    if type(count) is not int or count not in (1, 3):
+        raise ValueError('Generate either one take or three variations.')
+    if count > 1 and data.get('engine') == 'chatterbox-vc':
+        raise ValueError('Voice conversion creates one take at a time.')
+    return count
 
 
 def worker_python(model):
@@ -89,6 +99,7 @@ def generate(data):
         text = str(data.get('text', '')).strip()
         config = engines.settings(data)
         engine = config['engine']
+        count = take_count(data)
         controls = direction.controls(data.get('controls'))
         if engine != 'chatterbox-vc':
             direction.parse(text, controls, engine=engine)
@@ -102,31 +113,75 @@ def generate(data):
         engines.validate_reference(engine, core.probe(ref))
         wait_for_h3()
         stem = f'dialogue-{time.strftime("%Y%m%d-%H%M%S")}-{uuid.uuid4().hex[:6]}'
-        output = ROOT / 'output' / f'{stem}.wav'
+        batch = uuid.uuid4().hex if count > 1 else None
+        seeds = []
+        if config['seed'] is not None:
+            seeds.append(config['seed'])
+        while len(seeds) < count:
+            seed = secrets.randbelow(2**31)
+            if seed not in seeds:
+                seeds.append(seed)
+        variants = []
+        for number, seed in enumerate(seeds, start=1):
+            suffix = f'-{number}' if batch else ''
+            variants.append(dict(output=str(ROOT / 'output' / f'{stem}{suffix}.wav'), seed=seed))
         model = models.model_for_engine(engine)
-        job = dict(engine=engine, native=config['native'], language_id=config['language_id'], performance_audio=str(performance_audio) if performance_audio else None, seed=config['seed'] if config['seed'] is not None else secrets.randbelow(2**31), model=str(models.model_folder(ROOT, model)), reference=str(ref),
-                   output=str(output), text=text, transcript=str(data.get('transcript', '')),
+        job = dict(engine=engine, native=config['native'], language_id=config['language_id'],
+                   performance_audio=str(performance_audio) if performance_audio else None,
+                   model=str(models.model_folder(ROOT, model)), reference=str(ref), variants=variants,
+                   text=text, transcript=str(data.get('transcript', '')),
                    language=str(data.get('language', 'English')), controls=controls)
         jobfile = ROOT / 'output' / f'{stem}.json'
         core.write_json(jobfile, job)
         if not data.get('preset'):
             core.write_json(ROOT / 'voices' / row['id'] / 'profile.json',
                             {key: data.get(key) for key in ('start', 'duration', 'transcript', 'language')})
-        STATUS = {'state': 'generating', 'message': 'Loading the voice model and generating speech. This can take a few minutes.'}
+        STATUS = {'state': 'generating', 'message': 'Loading the voice model and generating three takes.' if batch
+                  else 'Loading the voice model and generating speech. This can take a few minutes.'}
         logfile = ROOT / 'logs' / f'{stem}.log'
-        with logfile.open('w', encoding='utf-8') as log:
-            process = subprocess.run([str(worker_python(model)), str(Path(__file__).with_name('synthesize.py')), str(jobfile)],
-                                     stdout=log, stderr=subprocess.STDOUT, timeout=900,
-                                     creationflags=0x08000000 if os.name == 'nt' else 0)
-        if process.returncode:
-            raise RuntimeError('Speech generation failed. ' + logfile.read_text(encoding='utf-8')[-1400:])
-        duration = core.probe(output)
-        result = dict(state='done', audio=f'output/{output.name}', duration=duration, speaker=row['speaker'],
-                      text=text if engine!='chatterbox-vc' else '', native=config['native'], conversion=data.get('conversion') if engine=='chatterbox-vc' else None, controls=controls, engine=engine, seed=job['seed'], preset=data.get('preset'), performance=row.get('name'),
-                      image=data.get('image'), prompt=data.get('prompt', ''), language=job['language'])
-        result['message'] = 'Speech saved. Listen to the take, refine it if needed, then choose Use this take for video.'
-        core.write_json(ROOT / 'output' / f'{stem}.result.json', result)
-        STATUS = result
+        failed = None
+        try:
+            with logfile.open('w', encoding='utf-8') as log:
+                process = subprocess.run([str(worker_python(model)), str(Path(__file__).with_name('synthesize.py')), str(jobfile)],
+                                         stdout=log, stderr=subprocess.STDOUT, timeout=900,
+                                         creationflags=0x08000000 if os.name == 'nt' else 0)
+            if process.returncode:
+                failed = logfile.read_text(encoding='utf-8', errors='replace')[-1400:].strip()
+        except subprocess.TimeoutExpired:
+            failed = 'The voice worker timed out.'
+        saved = []
+        for number, variant in enumerate(variants, start=1):
+            output = Path(variant['output'])
+            if not output.is_file() or not output.with_suffix('.timing.json').is_file():
+                continue
+            try:
+                duration = core.probe(output)
+            except (OSError, ValueError) as exc:
+                failed = failed or str(exc)
+                continue
+            result = dict(state='done', audio=f'output/{output.name}', duration=duration, speaker=row['speaker'],
+                          text=text if engine != 'chatterbox-vc' else '', native=config['native'],
+                          conversion=data.get('conversion') if engine == 'chatterbox-vc' else None,
+                          controls=controls, engine=engine, seed=variant['seed'], preset=data.get('preset'),
+                          performance=row.get('name'), image=data.get('image'), prompt=data.get('prompt', ''),
+                          language=job['language'],
+                          message='Speech saved. Listen to the take, then choose Use this take for video.')
+            if batch:
+                try:
+                    loudness = direction.measure_loudness(output)
+                except (OSError, ValueError):
+                    loudness = None
+                result.update(batch=batch, variant=number, loudness=loudness)
+            if data.get('scene_line'):
+                result['scene_line'] = data['scene_line']
+            core.write_json(output.with_suffix('.result.json'), result)
+            saved.append(result)
+        if failed is not None or len(saved) != count:
+            detail = failed or 'The worker did not finish all requested audio.'
+            raise RuntimeError(f'Speech generation saved {len(saved)} of {count} requested takes. {detail}')
+        STATUS = saved[0]
+        if batch:
+            STATUS = dict(STATUS, message='Three takes saved. Compare them in Listen & refine.')
     except Exception as exc:
         STATUS = {'state': 'error', 'message': str(exc)}
     finally:
@@ -198,7 +253,7 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlparse(self.path).path)
         if path == '/':
             return self.send(200, Path(__file__).with_name('index.html').read_bytes(), 'text/html; charset=utf-8')
-        if path in ('/wave-editor.js', '/audio-editor.js'):
+        if path in ('/wave-editor.js', '/audio-editor.js', '/scenes.js'):
             return self.send(200, Path(__file__).with_name(path[1:]).read_bytes(), 'text/javascript; charset=utf-8')
         if path == '/api/state':
             with LOCK:
@@ -207,9 +262,12 @@ class Handler(BaseHTTPRequestHandler):
                     profile = ROOT / 'voices' / entry['id'] / 'profile.json'
                     if profile.exists():
                         entry['profile'] = core.read_json(profile) or {}
+                scene_rows = scenes.list_scenes(ROOT)
+                keepers = scenes.list_keepers(ROOT)
             outputs = sorted((ROOT / 'output').glob('*.result.json'), reverse=True)
             saved = core.read_records(outputs)
             return self.send(200, dict(samples=entries, presets=core.presets(ROOT), job=STATUS, inbox=str(ROOT / 'inbox'),
+                scenes=scene_rows, keepers=keepers, video_limit=core.H3_MAX_SECONDS,
                 engines={engine: engine_ready(engine) for engine in engines.ENGINES},
                 outputs=[r for r in saved if r.get('kind') != 'clip'], clips=[r for r in saved if r.get('kind') == 'clip'], exports=core.read_records(sorted((ROOT / 'exports').glob('*.json'), reverse=True))))
         if path.startswith('/media/'):
@@ -286,7 +344,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403, {'error': 'Local JSON requests only.'})
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            if not 0 < length <= (28000000 if self.path == '/api/image' else 16000):
+            limit = {'/api/image': 28000000, '/api/scene': 256 * 1024}.get(self.path, 16000)
+            if not 0 < length <= limit:
                 raise ValueError('Invalid request size.')
             data = json.loads(self.rfile.read(length))
             if not isinstance(data, dict):
@@ -308,6 +367,11 @@ class Handler(BaseHTTPRequestHandler):
                 with LOCK:
                     preset = core.save_preset(ROOT, data)
                 return self.send(200, preset)
+            if self.path in ('/api/scene', '/api/keeper'):
+                with LOCK:
+                    result = (scenes.save_scene(ROOT, data) if self.path == '/api/scene'
+                              else scenes.keep(ROOT, data.get('take')))
+                return self.send(200, result)
             if self.path == '/api/script':
                 if engines.settings(data)['engine'] == 'chatterbox-vc':
                     conversion_source(ROOT,data)
@@ -332,7 +396,12 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == '/api/clip':
                 return self.send(200, editing.save_clip(ROOT, data))
             if self.path == '/api/generate':
+                data.pop('scene_line', None)
+                if 'scene' in data:
+                    with LOCK:
+                        data = scenes.generation_data(ROOT, data)
                 engine = engines.settings(data)['engine']
+                take_count(data)
                 if not engine_ready(engine):
                     return self.send(503, {'error': f'{engine} needs local model files and a Python environment. Run setup.ps1.'})
                 if engine == 'chatterbox-vc':
@@ -351,6 +420,8 @@ class Handler(BaseHTTPRequestHandler):
                 threading.Thread(target=generate, args=(data,), daemon=True).start()
                 return self.send(202, {'ok': True})
             return self.send(404, {'error': 'Not found.'})
+        except scenes.Conflict as exc:
+            return self.send(409, {'error': str(exc)})
         except (ValueError, TypeError, KeyError, OSError, Image.DecompressionBombError) as exc:
             return self.send(400, {'error': str(exc)})
 
@@ -371,15 +442,7 @@ def conversion_source(root, data, render=False):
 
 def create_workflow(data):
     take = data.get('take')
-    if not isinstance(take, str) or Path(take).name != take or not take.startswith('dialogue-'):
-        raise ValueError('Choose a saved dialogue take from Listen & refine.')
-    manifest = core.contained(ROOT / 'output', take + '.result.json')
-    result = core.read_json(manifest)
-    if not result or result.get('state') != 'done' or result.get('audio') != f'output/{take}.wav':
-        raise ValueError('Choose a completed, saved dialogue take.')
-    audio = core.contained(ROOT / 'output', take + '.wav')
-    if not audio.is_file():
-        raise ValueError('The selected audio file is missing.')
+    audio, result = core.saved_take(ROOT, take)
     image = scene_image(data.get('image'))
     prompt = data.get('prompt', '')
     if not isinstance(prompt, str) or len(prompt) > 4000:

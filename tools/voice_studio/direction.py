@@ -10,6 +10,15 @@ DEFAULTS = {'speed': 1.0, 'pitch': 0.0, 'volume': 0.0}
 LIMITS = {'speed': (0.5, 2.0), 'pitch': (-6, 6), 'volume': (-18, 6), 'pause': (0.1, 10)}
 
 
+def measure_loudness(audio):
+    summary = run(['ffmpeg', '-v', 'error', '-nostdin', '-i', str(audio), '-af',
+                   'ebur128=metadata=1,ametadata=print:key=lavfi.r128.I:file=-', '-f', 'null', '-'])
+    levels = re.findall(r'^lavfi\.r128\.I=(-?[0-9.]+)$', summary, flags=re.MULTILINE)
+    level = float(levels[-1]) if levels else None
+    # The scanner uses -70 LUFS for silence or speech too short to measure.
+    return level if level is not None and level > -70 else None
+
+
 def number(name, value):
     try:
         result = float(value)

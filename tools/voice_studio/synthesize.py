@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+from core import write_json
 import direction
 
 
@@ -22,9 +23,7 @@ def main():
     if not torch.cuda.is_available():
         raise RuntimeError('CUDA is unavailable in Voice Studio; check the NVIDIA driver.')
     torch.set_num_threads(8)
-    torch.manual_seed(job.get('seed', 42))
-    random.seed(job.get('seed', 42))
-    np.random.seed(job.get('seed', 42))
+    voice_prompt = None
     if engine == 'chatterbox-turbo':
         from chatterbox.tts_turbo import ChatterboxTurboTTS
         model = ChatterboxTurboTTS.from_local(job['model'], device='cuda')
@@ -48,7 +47,17 @@ def main():
         text = job.get('transcript', '').strip()
         voice_prompt = model.create_voice_clone_prompt(ref_audio=job['reference'], ref_text=text or None,
                                                    x_vector_only_mode=not bool(text))
-    output = Path(job['output'])
+    for number, variant in enumerate(job['variants'], start=1):
+        seed = variant['seed']
+        torch.manual_seed(seed)
+        random.seed(seed)
+        np.random.seed(seed)
+        print(f'Generating take {number} of {len(job["variants"])}', flush=True)
+        render_take(job, parts, model, voice_prompt, Path(variant['output']), sf)
+
+
+def render_take(job, parts, model, voice_prompt, output, soundfile):
+    engine = job['engine']
     part_folder = output.with_suffix('.parts')
     part_folder.mkdir(exist_ok=False)
     clips = []
@@ -72,13 +81,13 @@ def main():
                 voice_clone_prompt=voice_prompt, max_new_tokens=2048)
             audio = audio[0]
         raw, processed = part_folder / f'{index:02d}-raw.wav', part_folder / f'{index:02d}-processed.wav'
-        sf.write(raw, audio, sample_rate, subtype='FLOAT')
+        soundfile.write(raw, audio, sample_rate, subtype='FLOAT')
         direction.process(raw, processed, part['controls'])
         clips.append(processed)
     timeline = direction.assemble(clips, output)
     for timing, part in zip(timeline, parts):
         timing.update(part)
-    output.with_suffix('.timing.json').write_text(json.dumps(timeline, indent=2), encoding='utf-8')
+    write_json(output.with_suffix('.timing.json'), timeline)
     print(json.dumps({'output': str(output), 'sample_rate': 24000,
                       'duration': timeline[-1]['end']}), flush=True)
 

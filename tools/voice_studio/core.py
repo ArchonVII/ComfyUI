@@ -10,6 +10,7 @@ from contextlib import nullcontext
 from pathlib import Path
 
 EXTENSIONS = {'.mp4', '.mov', '.mkv', '.webm', '.avi', '.m4v', '.wav', '.mp3', '.m4a', '.flac', '.ogg'}
+H3_MAX_SECONDS = 15
 
 
 def contained(root, name):
@@ -129,8 +130,8 @@ def reference(root, sample_id, start, duration):
 
 
 def h3_frames(duration):
-    if not math.isfinite(duration) or duration <= 0 or duration > 15:
-        raise ValueError('H3 workflow export supports dialogue up to 15 seconds. Generate shorter lines.')
+    if not math.isfinite(duration) or duration <= 0 or duration > H3_MAX_SECONDS:
+        raise ValueError(f'H3 workflow export supports dialogue up to {H3_MAX_SECONDS} seconds. Generate shorter lines.')
     needed = max(124, math.ceil(duration * 24))
     return needed + (5 - needed) % 17
 
@@ -164,3 +165,16 @@ def preset_reference(root, key):
     if not audio.is_file():
         raise ValueError('Saved reference audio is missing.')
     return audio, row
+
+
+def saved_take(root, stem):
+    if not isinstance(stem, str) or Path(stem).name != stem or not stem.startswith('dialogue-'):
+        raise ValueError('Choose a saved dialogue take from Listen & refine.')
+    manifest = contained(root / 'output', stem + '.result.json')
+    result = read_json(manifest)
+    if not result or result.get('state') != 'done' or result.get('audio') != f'output/{stem}.wav':
+        raise ValueError('Choose a completed, saved dialogue take.')
+    audio = contained(root / 'output', stem + '.wav')
+    if not audio.is_file():
+        raise ValueError('The selected audio file is missing.')
+    return audio, result
