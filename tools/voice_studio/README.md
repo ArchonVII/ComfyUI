@@ -39,9 +39,9 @@ recordings, voice library and takes.
    **Save to voice library**. Repeat for other tones or excerpts, including
    multiple excerpts from the same clip. Select these saved presets on later visits;
    no trimming is needed. Each has an independent reference WAV and transcript.
-4. Write dialogue and click **Generate voice take**. Generation status is visible
-   across tabs. Dialogue shows which engines still need setup. This step saves
-   audio only, even if an image is already selected.
+4. Write dialogue and click **Generate voice take** or **Generate 3 takes**.
+   Generation status is visible across tabs. Dialogue shows which engines
+   still need setup. This step saves audio only, even if an image is selected.
 5. In **Listen & refine**, play the take. Use **Refine dialogue** to change words
    or delivery and generate another version; previous audio stays saved.
 6. Choose **Use this take for video** when satisfied. In **Video**, select an
@@ -55,6 +55,27 @@ H3 export reads workflow 47 without modifying it, adds `LoadAudio` and
 in `CreateVideo`. It rounds duration up to H3's valid frame grid at 24 fps, with
 a 124-frame minimum. Mouth synchronization is model-dependent and must be reviewed.
 Longer dialogue remains a valid saved WAV but does not get a video workflow.
+
+## Compare takes and save scenes
+
+**Generate 3 takes** uses the same input and delivery settings with three
+different seeds in one model session. An entered seed is used for take A.
+In **Listen & refine**, click A, B or C to audition it. Comparison playback
+matches measured loudness when all takes can be measured. The saved WAVs retain
+their original levels. Choose **Keep take** and **Use keeper for video** to send
+that exact take to the Video tab. Durations are shown before the handoff.
+
+In **Scenes**, name a scene, then add and reorder its lines. Each line has its
+own saved voice, text, engine and language. Use the same inline direction tags
+as Dialogue. **Save scene** saves your edits locally, and choosing **Generate**
+or **Generate 3** on a line saves the draft before generating that line. Use
+**Review takes** to audition its history. Keeping a take attaches it to that
+line. Editing the line's words or voice settings clears its current keeper.
+Earlier takes stay available for listening, and other lines keep their own
+approved audio.
+
+The `scenes`, `keepers` and `output` folders are part of the local project data.
+Back them up with `presets` to retain saved scripts, approvals and rendered audio.
 
 ## Native Chatterbox tools
 

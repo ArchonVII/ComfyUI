@@ -22,10 +22,12 @@ function element(id) {
 const context = vm.createContext({
   document: {getElementById: element},
   localStorage: {getItem: key => storage[key], setItem: (key, value) => storage[key] = value},
-  Option: function () {}, console,
+  Option: function () {}, structuredClone, console,
 });
 vm.runInContext(script, context);
+vm.runInContext(fs.readFileSync(path.join(__dirname, 'scenes.js'), 'utf8'), context);
 const run = code => vm.runInContext(code, context);
+run('const readStudioState=refresh;');
 
 async function main() {
   assert.equal(run('fields().engine'), 'chatterbox-turbo', 'Fresh studio uses Turbo');
@@ -158,6 +160,48 @@ async function main() {
   assert.equal(context.requests.length, 1);
   assert.equal(context.requests[0].path, 'export', 'Workflow creation must not synthesize speech');
   assert.equal(context.requests[0].data.take, 'dialogue-approved', 'Export must use selected saved audio');
+
+  run(`renderTakeList=()=>{};
+    takeScope={scene:'dock',line:'one'};
+    let trimScope='not invoked';
+    function trimForVideo(){trimScope=takeScope}
+    takeForVideo({duration:16});`);
+  assert.equal(run('trimScope'), null, 'Trimming from scene history must reveal the saved standalone cut');
+
+  run(`updateSceneActions=()=>{};renderSceneEditor=()=>{};
+    const beforeEdit={id:'dock',version:1,lines:[{id:'one',revision:'r1',text:'Before',approved:'output/dialogue-a.wav'}]};
+    sceneDraft=structuredClone(beforeEdit);sceneDraft.lines[0].text='Unsaved words';sceneDirty=true;
+    let keeperRequests=0;post=async()=>{keeperRequests++;throw Error('Unexpected request');};`);
+  await run("keepTake({scene_line:{scene:'dock',line:'one',revision:'r1'},audio:'output/dialogue-b.wav'},{})");
+  assert.equal(run('keeperRequests'), 0, 'Keeping a take must never save pending scene edits');
+  assert.equal(run('sceneDraft.lines[0].approved'), 'output/dialogue-a.wav');
+  assert.equal(run('sceneDirty'), true);
+
+  run(`sceneDraft=structuredClone(beforeEdit);sceneDirty=false;activeStep='scenes';
+    sceneRecords=[beforeEdit,{id:'quay',lines:[]}];
+    let finishGeneration;post=async()=>new Promise(resolve=>{finishGeneration=resolve});
+    refresh=async()=>{};`);
+  const generateLine=run("generateSceneLine('one',1)");
+  await flush();
+  run("openSavedScene('quay');finishGeneration({ok:true});");
+  await generateLine;
+  assert.equal(run('sceneDraft.id'), 'quay', 'Finishing submission must leave the user in the scene they switched to');
+  assert.equal(run('takeScope'), null, 'A pending request must not open a mismatched scene and line');
+
+  run(`el('preset').value='old';post=async()=>({id:'new'});
+    const pendingPolls=[];
+    fetch=async()=>new Promise(resolve=>pendingPolls.push(resolve));
+    const finishState = index=>pendingPolls[index]({json:async()=>({samples:[],presets:[{id:'old'},{id:'new'}],job:{state:'idle'},outputs:[]})});
+    updateScenePanel=()=>{};refresh=readStudioState;`);
+  const saveVoice=run('savePreset()');
+  await flush();
+  const poll=run('refresh()');
+  run('finishState(0)');
+  await saveVoice;
+  assert.equal(JSON.parse(storage.voiceStudioDialogue).preset, 'new', 'A newer poll must not lose the newly saved voice from the draft');
+  run('finishState(1)');
+  await poll;
+  assert.equal(run("el('preset').value"), 'new');
   console.log('PASS: navigation, draft preservation, required voice/image, audio-only generation, results routing, voice reuse, target language, preview invalidation, upload ordering, stale responses and preset persistence.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

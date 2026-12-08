@@ -39,7 +39,8 @@ class SceneTests(unittest.TestCase):
             raise
 
     def save(self, scene=None, **changes):
-        return self.request('scene', (scene or dict(name='Dock', lines=self.lines)) | changes)[1]
+        draft = scene or dict(id=uuid.uuid4().hex, version=0, name='Dock', lines=self.lines)
+        return self.request('scene', draft | changes)[1]
 
     def finish_take(self, scene, line, suffix, batch=None):
         stem = 'dialogue-test-' + suffix
@@ -75,6 +76,9 @@ class SceneTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as err:
             self.request('generate', dict(scene=scene['id'], line=first['id'], revision=first['revision']))
         self.assertEqual(err.exception.code, 409)
+        with self.assertRaises(HTTPError) as err:
+            self.request('export', {'take': old})
+        self.assertEqual(err.exception.code, 409)
         self.assertEqual(len(self.request('state')[1]['outputs']), 2)
 
     def test_stale_scene_write_cannot_clear_another_tabs_edit(self):
@@ -85,6 +89,12 @@ class SceneTests(unittest.TestCase):
         self.assertEqual(err.exception.code, 409)
         self.assertEqual(self.request('state')[1]['scenes'][0]['name'], 'Renamed')
 
+    def test_retrying_a_save_does_not_create_a_second_scene(self):
+        draft = dict(id=uuid.uuid4().hex, version=0, name='Dock', lines=self.lines)
+        first = self.save(draft)
+        self.assertEqual(self.save(draft), first)
+        self.assertEqual(self.request('state')[1]['scenes'], [first])
+
     def test_standalone_batch_has_one_durable_keeper(self):
         batch = uuid.uuid4().hex
         first, _ = self.finish_take(None, None, 'first', batch)
@@ -92,6 +102,21 @@ class SceneTests(unittest.TestCase):
         self.request('keeper', {'take': first})
         self.request('keeper', {'take': second})
         self.assertEqual(self.request('state')[1]['keepers'], {batch: audio})
+
+    def test_scene_export_uses_the_kept_wav(self):
+        scene = self.save()
+        line = scene['lines'][0]
+        first, _ = self.finish_take(scene, line, 'first')
+        second, expected = self.finish_take(scene, line, 'second')
+        self.request('keeper', {'take': second})
+        with (patch.object(service, 'scene_image', return_value=self.root / 'scene.png'),
+              patch.object(service.h3, 'export', return_value='new-workflow.json') as export):
+            with self.assertRaises(HTTPError) as error:
+                self.request('export', {'take': first, 'image': 'fixture'})
+            self.assertEqual(error.exception.code, 409)
+            result = self.request('export', {'take': second, 'image': 'fixture'})[1]
+            self.assertEqual(result['audio'], expected)
+            self.assertEqual(export.call_args.args[0], self.root / expected)
 
     def test_one_worker_keeps_completed_variants_even_if_the_last_fails(self):
         reference = self.root / 'ref.wav'

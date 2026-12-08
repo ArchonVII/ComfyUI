@@ -65,7 +65,7 @@ class ReviewTests(unittest.TestCase):
                 core.reference(root, 'a', None, 3)
 
     def test_saved_voice_uses_requested_target_language(self):
-        from types import SimpleNamespace
+        from test_engines import complete_single_take
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for folder in ('output', 'logs', 'presets/voice'):
@@ -75,7 +75,7 @@ class ReviewTests(unittest.TestCase):
                 audio='presets/voice/reference.wav', speaker='Test', name='Calm',
                 language='English', transcript='Original reference transcript'))
             with patch.object(service, 'ROOT', root), patch.object(service, 'wait_for_h3'), \
-                 patch.object(service.subprocess, 'run', return_value=SimpleNamespace(returncode=0)), \
+                 patch.object(service.subprocess, 'run', side_effect=complete_single_take), \
                  patch.object(core, 'probe', return_value=2), patch.object(service, 'scene_image', return_value=root / 'image.png'), \
                  patch.object(service.h3, 'export') as export:
                 service.JOB_LOCK.acquire()
@@ -83,6 +83,6 @@ class ReviewTests(unittest.TestCase):
                 export.assert_not_called()
             result = core.read_records((root / 'output').glob('*.result.json'))[0]
             self.assertEqual(result['language'], 'Spanish')
-            job = next(p for p in (root / 'output').glob('*.json') if not p.name.endswith('.result.json'))
+            job = (root / result['audio']).with_suffix('.json')
             self.assertEqual(core.read_json(job)['language'], 'Spanish')
             self.assertEqual(core.read_json(job)['transcript'], 'Original reference transcript')

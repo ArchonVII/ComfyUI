@@ -443,6 +443,11 @@ def conversion_source(root, data, render=False):
 def create_workflow(data):
     take = data.get('take')
     audio, result = core.saved_take(ROOT, take)
+    if context := result.get('scene_line'):
+        with LOCK:
+            _, line = scenes.scene_line(ROOT, context)
+            if line['approved'] != result['audio']:
+                raise scenes.Conflict('Choose the current kept take for this line.')
     image = scene_image(data.get('image'))
     prompt = data.get('prompt', '')
     if not isinstance(prompt, str) or len(prompt) > 4000:

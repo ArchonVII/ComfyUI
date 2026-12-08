@@ -47,12 +47,17 @@ def save_scene(root, data):
     rows = data.get('lines')
     if not isinstance(rows, list):
         raise ValueError('Send an ordered list of scene lines.')
-    if data.get('id') is None:
-        previous = dict(id=uuid.uuid4().hex, version=0, lines=[])
+    key = identifier(data.get('id'))
+    version = data.get('version')
+    if type(version) is not int or version < 0:
+        raise ValueError('Invalid scene version.')
+    path = root / 'scenes' / f'{key}.json'
+    if path.exists():
+        previous = read_scene(root, key)
+    elif version == 0:
+        previous = dict(id=key, version=0, lines=[])
     else:
-        previous = read_scene(root, data['id'])
-        if previous['version'] != data.get('version'):
-            raise Conflict('This scene changed in another view. Reopen it before saving.')
+        raise Conflict('This scene is no longer available.')
     previous_lines = {line['id']: line for line in previous['lines']}
     presets = {preset['id'] for preset in core.presets(root)}
     lines, seen = [], set()
@@ -79,8 +84,10 @@ def save_scene(root, data):
 
     if lines == previous['lines'] and previous.get('name') == name.strip():
         return previous
+    if previous['version'] != version:
+        raise Conflict('This scene changed in another view. Reopen it before saving.')
     scene = dict(id=previous['id'], name=name.strip(), version=previous['version'] + 1, lines=lines)
-    core.write_json(root / 'scenes' / f"{scene['id']}.json", scene)
+    core.write_json(path, scene)
     return scene
 
 
