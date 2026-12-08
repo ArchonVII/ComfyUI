@@ -35,6 +35,10 @@ Restart the ComfyUI server after installing or updating this extension. A browse
 
 Open the **ComfyUI Face Ranking** shortcut on the Windows desktop. Choose the reference photo, then choose **Generate Flux edits** or **Rank existing images**. Select a row to preview the image or click **Open shortlist** to view the copies in Explorer.
 
+In Generate mode, **Add LoRAs** lists the LoRAs installed on the 8192 server. Choose Flux/Klein LoRAs and set each strength. The selected stack applies to every image in the batch.
+
+Select a result and use **Save photo** to copy it to a folder you choose. **Recycle photo** confirms the exact original and any automatic shortlist copy for that row before sending them to the Windows Recycle Bin. The CSV records the original batch ranking.
+
 The Windows shortcut uses the installation's `.venv\Scripts\pythonw.exe` to open `scripts\identity_ranking_window.py`. Generate mode requires ComfyUI running on port 8192. Rank mode can work while ComfyUI is closed.
 
 For automation, the same tool is available from the 8192 installation directory:

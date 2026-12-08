@@ -112,6 +112,11 @@ def request_json(route: str, body: dict | None = None) -> dict:
         connection.close()
 
 
+def available_loras() -> list[str]:
+    schema = request_json("/object_info/LoraLoader")
+    return sorted(schema["LoraLoader"]["input"]["required"]["lora_name"][0], key=str.casefold)
+
+
 def wait_for_result(prompt_id: str, timeout: int, progress: Callable[[str], None]) -> dict:
     deadline = time.monotonic() + timeout
     next_update = time.monotonic() + 60
@@ -156,7 +161,7 @@ def read_generated_candidate(history: dict, seed: int, output: Path, manifests: 
 
 def generate_candidates(install: Path, run: str, reference: Path, instruction: str,
                         count: int, first_seed: int, timeout: int,
-                        progress: Callable[[str], None]) -> list[Candidate]:
+                        progress: Callable[[str], None], loras: tuple[tuple[str, float], ...]) -> list[Candidate]:
     if not reference.is_file():
         raise ValueError(f"Reference image does not exist: {reference}")
     runtime = install / "runtime"
@@ -166,6 +171,17 @@ def generate_candidates(install: Path, run: str, reference: Path, instruction: s
                       "53": "SaveImage", "58": "DualIdentityScore", "65": "ReferencePromptCompose"}
     if any(graph.get(key, {}).get("class_type") != node for key, node in expected_nodes.items()):
         raise ValueError(f"Unexpected node layout in {workflow}")
+    if loras:
+        loader = graph.get("16", {})
+        if loader.get("class_type") != "Power Lora Loader (rgthree)":
+            raise ValueError(f"Expected the Flux LoRA loader in {workflow}")
+        installed = set(available_loras())
+        for name, strength in loras:
+            if name not in installed or not math.isfinite(strength):
+                raise ValueError(f"LoRA is unavailable or has an invalid strength: {name}")
+        loader["inputs"] = {key: value for key, value in loader["inputs"].items() if not key.lower().startswith("lora_")}
+        for index, (name, strength) in enumerate(loras, 1):
+            loader["inputs"][f"lora_{index}"] = {"on": True, "lora": name, "strength": strength}
 
     selection = io.StringIO()
     csv.writer(selection, quoting=csv.QUOTE_ALL).writerow([str(reference)])
@@ -198,7 +214,8 @@ def generate_candidates(install: Path, run: str, reference: Path, instruction: s
 
 def run_batch(install: Path, reference: Path, *, progress: Callable[[str], None],
               images: Path | None = None, instruction: str = "", count: int = 1,
-              top: int = 3, seed: int | None = None, timeout: int = 900) -> BatchResult:
+              top: int = 3, seed: int | None = None, timeout: int = 900,
+              loras: tuple[tuple[str, float], ...] = ()) -> BatchResult:
     run = uuid4().hex[:12]
     if images is not None:
         progress("Scoring saved images against the reference.")
@@ -209,7 +226,7 @@ def run_batch(install: Path, reference: Path, *, progress: Callable[[str], None]
         seed = seed if seed is not None else secrets.randbits(48)
         if not 0 <= seed <= (1 << 64) - count:
             raise ValueError("The seed range must fit in ComfyUI's unsigned 64-bit seed input.")
-        candidates = generate_candidates(install, run, reference, instruction, count, seed, timeout, progress)
+        candidates = generate_candidates(install, run, reference, instruction, count, seed, timeout, progress, loras)
         folder = install / "runtime" / "output" / "identity-ranking" / run / "shortlist"
         total = count
     scored = write_ranking(candidates, folder, top)

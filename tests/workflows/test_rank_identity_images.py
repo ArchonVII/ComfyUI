@@ -52,6 +52,7 @@ def test_seed_sweep_uses_its_own_saved_scores_and_originals(tmp_path, monkeypatc
     reference.touch()
     workflow = {
         "1": {"class_type": "RandomReferenceImageSource", "inputs": {}},
+        "16": {"class_type": "Power Lora Loader (rgthree)", "inputs": {"model": ["15", 0], "lora_9": {}}},
         "46": {"class_type": "RandomNoise", "inputs": {"noise_seed": 0}},
         "50": {"class_type": "EmptyFlux2LatentImage", "inputs": {"batch_size": 7}},
         "53": {"class_type": "SaveImage", "inputs": {}},
@@ -69,8 +70,11 @@ def test_seed_sweep_uses_its_own_saved_scores_and_originals(tmp_path, monkeypatc
 
     queued = []
     history = {}
+    loras = (("Flux/first.safetensors", 0.7), ("Flux/second.safetensors", -0.25))
 
     def request(route, body=None):
+        if route == "/object_info/LoraLoader":
+            return {"LoraLoader": {"input": {"required": {"lora_name": [[name for name, _ in loras]]}}}}
         if route.startswith("/history/"):
             prompt_id = route.rsplit("/", 1)[1]
             return {prompt_id: history[prompt_id]}
@@ -81,6 +85,11 @@ def test_seed_sweep_uses_its_own_saved_scores_and_originals(tmp_path, monkeypatc
         queued.append(seed)
         assert graph["50"]["inputs"]["batch_size"] == 1
         assert graph["65"]["inputs"]["text"] == "Change the shirt."
+        assert graph["16"]["inputs"] == {
+            "model": ["15", 0],
+            "lora_1": {"on": True, "lora": "Flux/first.safetensors", "strength": 0.7},
+            "lora_2": {"on": True, "lora": "Flux/second.safetensors", "strength": -0.25},
+        }
         assert next(csv.reader([graph["1"]["inputs"]["selected_images"]])) == [str(reference)]
         prefix = Path(graph["53"]["inputs"]["filename_prefix"])
         subfolder = prefix.parent.as_posix()
@@ -104,12 +113,13 @@ def test_seed_sweep_uses_its_own_saved_scores_and_originals(tmp_path, monkeypatc
         return {"prompt_id": prompt_id}
 
     monkeypatch.setattr(script, "request_json", request)
-    args = ["--install", str(tmp_path), "generate", "--reference", str(reference), "--count", "3",
-            "--seed", "101", "--top", "1", "--prompt", "Change the shirt."]
-    assert script.main(args) == 0
+    result = script.run_batch(tmp_path, reference, count=3, seed=101, top=1, instruction="Change the shirt.",
+                              progress=lambda _: None, loras=loras)
+    assert (result.scored, result.attempted, result.total) == (2, 3, 3)
     assert queued == [101, 102, 103]
     assert json.loads(export.read_text(encoding="utf-8")) == workflow
     (folder,) = (runtime / "output" / "identity-ranking").glob("*/shortlist")
+    assert result.folder == folder
     assert (folder / "01__face-0.909__seed-102.png").read_bytes() == b"102"
     with (folder / "ranking.csv").open(newline="", encoding="utf-8-sig") as stream:
         rows = list(csv.DictReader(stream))

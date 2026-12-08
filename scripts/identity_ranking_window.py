@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 import csv
+import math
 import os
+import shutil
+import subprocess
 import tkinter as tk
 from pathlib import Path
 from queue import Empty, Queue
 from threading import Thread
-from tkinter import filedialog, ttk
+from tkinter import filedialog, messagebox, ttk
 
 from PIL import Image, ImageOps, ImageTk
 
-from rank_identity_images import BatchResult, run_batch
+from rank_identity_images import BatchResult, available_loras, run_batch
 
 
 INSTALL = Path(__file__).resolve().parents[1]
@@ -25,6 +28,130 @@ ACCENT = "#5fb1ff"
 FONT = ("Consolas", 11)
 
 
+def recycle_file(path: Path) -> None:
+    """Use Windows' Recycle Bin support for a single, literal file path."""
+    powershell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    command = """
+    $ErrorActionPreference = 'Stop'
+    if (-not [Environment]::UserInteractive) { throw 'The Windows Recycle Bin requires an interactive session.' }
+    $path = $env:COMFY_FACE_RANKING_RECYCLE_FILE
+    $drive = [IO.DriveInfo]::new([IO.Path]::GetPathRoot($path))
+    if ($drive.DriveType -ne 'Fixed') { throw 'Use Explorer to remove photos on this drive.' }
+    Add-Type -AssemblyName Microsoft.VisualBasic
+    [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($path, 'OnlyErrorDialogs', 'SendToRecycleBin', 'ThrowException')
+    """
+    env = dict(os.environ, COMFY_FACE_RANKING_RECYCLE_FILE=str(path.absolute()))
+    result = subprocess.run([str(powershell), "-NoProfile", "-NonInteractive", "-Command", command],
+                            env=env, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
+    if result.returncode or path.exists():
+        raise OSError("Windows could not recycle this photo. Check that the file is available and the Recycle Bin is enabled.")
+
+
+class LoraPicker(tk.Toplevel):
+    def __init__(self, parent: tk.Tk, available: list[str], selected: tuple[tuple[str, float], ...]):
+        super().__init__(parent)
+        self.title("Flux LoRAs")
+        self.transient(parent)
+        self.configure(bg=BACKGROUND, padx=12, pady=12)
+        self.columnconfigure(0, weight=1)
+        self.rowconfigure(2, weight=1)
+        self.minsize(640, 360)
+        self.available = available
+        self.selected = dict(selected)
+        self.result = None
+        self.search = tk.StringVar()
+        self.strength = tk.StringVar(value="1.0")
+        self.status = tk.StringVar()
+
+        search_row = ttk.Frame(self)
+        search_row.grid(row=0, column=0, sticky="ew", pady=(0, 6))
+        search_row.columnconfigure(1, weight=1)
+        ttk.Label(search_row, text="Search installed LoRAs").grid(row=0, column=0, sticky="w", padx=(0, 8))
+        search_box = ttk.Entry(search_row, textvariable=self.search)
+        search_box.grid(row=0, column=1, sticky="ew")
+        self.search.trace_add("write", self.filter_names)
+
+        input_row = ttk.Frame(self)
+        input_row.grid(row=1, column=0, sticky="ew", pady=(0, 10))
+        input_row.columnconfigure(0, weight=1)
+        self.name = ttk.Combobox(input_row, values=self.available, state="readonly")
+        self.name.grid(row=0, column=0, sticky="ew")
+        ttk.Label(input_row, text="Strength").grid(row=0, column=1, padx=(8, 6))
+        ttk.Entry(input_row, width=6, textvariable=self.strength).grid(row=0, column=2)
+        ttk.Button(input_row, text="Add / update", command=self.add).grid(row=0, column=3, padx=(8, 0))
+
+        self.stack = ttk.Treeview(self, columns=("lora", "strength"), show="headings", selectmode="browse", height=5)
+        self.stack.heading("lora", text="LoRAs in this batch", anchor="w")
+        self.stack.heading("strength", text="Strength", anchor="w")
+        self.stack.column("strength", width=90, stretch=False)
+        self.stack.grid(row=2, column=0, sticky="nsew")
+        self.stack.bind("<<TreeviewSelect>>", self.select)
+        ttk.Label(self, textvariable=self.status, style="Muted.TLabel").grid(row=3, column=0, sticky="ew", pady=(6, 0))
+
+        actions = ttk.Frame(self)
+        actions.grid(row=4, column=0, sticky="ew", pady=(8, 0))
+        ttk.Button(actions, text="Remove selected", command=self.remove).pack(side="left")
+        ttk.Button(actions, text="Use LoRAs", style="Run.TButton", command=self.apply).pack(side="right")
+        ttk.Button(actions, text="Cancel", command=self.destroy).pack(side="right", padx=(0, 8))
+        self.refresh_stack()
+        if self.available:
+            self.name.current(0)
+        self.update_idletasks()
+        width = max(self.winfo_reqwidth(), 640)
+        height = max(self.winfo_reqheight(), 360)
+        x = parent.winfo_rootx() + max(0, (parent.winfo_width() - width) // 2)
+        y = parent.winfo_rooty() + max(0, (parent.winfo_height() - height) // 2)
+        self.geometry(f"{width}x{height}+{x}+{y}")
+        self.bind("<Escape>", lambda _event: self.destroy())
+        search_box.focus_set()
+        self.grab_set()
+
+    def filter_names(self, *_args):
+        query = self.search.get().strip().casefold()
+        names = [name for name in self.available if query in name.casefold()]
+        self.name.configure(values=names)
+        if self.name.get() not in names:
+            self.name.set(names[0] if names else "")
+
+    def refresh_stack(self):
+        self.stack.delete(*self.stack.get_children())
+        for name, strength in self.selected.items():
+            self.stack.insert("", "end", values=(name, strength))
+
+    def select(self, _event=None):
+        if selection := self.stack.selection():
+            name, strength = self.stack.item(selection[0], "values")
+            self.search.set("")
+            self.name.set(name)
+            self.strength.set(strength)
+
+    def add(self):
+        name = self.name.get()
+        if name not in self.available:
+            self.status.set("Choose an installed Flux/Klein LoRA.")
+            return
+        try:
+            strength = float(self.strength.get())
+            if not math.isfinite(strength):
+                raise ValueError
+        except ValueError:
+            self.status.set("Enter a finite strength, such as 0.7.")
+            return
+        self.selected[name] = strength
+        self.refresh_stack()
+        self.status.set("")
+
+    def remove(self):
+        if selection := self.stack.selection():
+            name = self.stack.item(selection[0], "values")[0]
+            del self.selected[name]
+            self.refresh_stack()
+
+    def apply(self):
+        self.result = tuple(self.selected.items())
+        self.destroy()
+
+
 class RankingWindow:
     def __init__(self, root: tk.Tk):
         self.root = root
@@ -33,6 +160,8 @@ class RankingWindow:
         self.images = tk.StringVar()
         self.count = tk.StringVar(value="8")
         self.top = tk.StringVar(value="3")
+        self.loras = ()
+        self.lora_summary = tk.StringVar(value="None selected")
         self.status = tk.StringVar(value="Choose a reference image to begin.")
         self.selected_status = tk.StringVar()
         self.events = Queue()
@@ -75,6 +204,11 @@ class RankingWindow:
             style.configure(control, fieldbackground=CONTROL, insertcolor=TEXT, bordercolor=CONTROL,
                             lightcolor=CONTROL, darkcolor=CONTROL, arrowcolor=TEXT, padding=(5, 4))
             style.map(control, bordercolor=[("focus", ACCENT)])
+        style.configure("TCombobox", fieldbackground=CONTROL, arrowcolor=TEXT, padding=(5, 4), bordercolor=CONTROL)
+        style.map("TCombobox", fieldbackground=[("readonly", CONTROL)], foreground=[("readonly", TEXT)],
+                  selectbackground=[("readonly", CONTROL)], selectforeground=[("readonly", TEXT)])
+        self.root.option_add("*TCombobox*Listbox.background", CONTROL)
+        self.root.option_add("*TCombobox*Listbox.foreground", TEXT)
         style.configure("TRadiobutton", indicatorbackground=CONTROL, indicatorforeground=ACCENT)
         style.map("TRadiobutton", background=[("active", CONTROL), ("focus", CONTROL)],
                   foreground=[("active", TEXT), ("focus", TEXT)])
@@ -106,6 +240,10 @@ class RankingWindow:
                               insertbackground=TEXT, selectbackground="#223950", relief="flat", padx=6, pady=6,
                               highlightcolor=ACCENT, highlightbackground=CONTROL, highlightthickness=1)
         self.prompt.grid(row=0, column=1, sticky="ew")
+        lora_row = ttk.Frame(self.generate_form)
+        lora_row.grid(row=1, column=1, sticky="ew", pady=(6, 0))
+        ttk.Button(lora_row, text="Add LoRAs…", command=self.choose_loras).pack(side="left", padx=(0, 8))
+        ttk.Label(lora_row, textvariable=self.lora_summary).pack(side="left")
 
         self.rank_form = ttk.Frame(form)
         self.rank_form.columnconfigure(1, weight=1)
@@ -169,9 +307,13 @@ class RankingWindow:
         buttons = ttk.Frame(results, style="Panel.TFrame")
         buttons.grid(row=3, column=0, sticky="ew", pady=(7, 0))
         self.image_button = ttk.Button(buttons, text="Open image", command=self.open_image, state="disabled")
-        self.image_button.pack(side="left", padx=(0, 6))
+        self.image_button.grid(row=0, column=0, sticky="w", padx=(0, 6))
+        self.save_button = ttk.Button(buttons, text="Save photo…", command=self.save_photo, state="disabled")
+        self.save_button.grid(row=0, column=1, sticky="w", padx=(0, 6))
+        self.recycle_button = ttk.Button(buttons, text="Recycle photo…", command=self.recycle_photo, state="disabled")
+        self.recycle_button.grid(row=0, column=2, sticky="w")
         self.folder_button = ttk.Button(buttons, text="Open shortlist", command=self.open_folder, state="disabled")
-        self.folder_button.pack(side="left")
+        self.folder_button.grid(row=1, column=0, sticky="w", pady=(4, 0))
 
     def change_mode(self):
         if self.mode.get() == "generate":
@@ -196,6 +338,23 @@ class RankingWindow:
         folder = filedialog.askdirectory(parent=self.root, title="Choose the folder containing your edits")
         if folder:
             self.images.set(folder)
+
+    def choose_loras(self):
+        try:
+            names = available_loras()
+        except (OSError, ValueError, RuntimeError) as error:
+            self.status.set(f"Could not load LoRAs. Check that ComfyUI 8192 is running. {error}")
+            return
+        if not names:
+            self.status.set("ComfyUI 8192 has no installed LoRAs.")
+            return
+        picker = LoraPicker(self.root, names, self.loras)
+        self.root.wait_window(picker)
+        if picker.result is not None:
+            self.loras = picker.result
+            count = len(self.loras)
+            label = "None selected" if not count else f"{count} {'LoRA' if count == 1 else 'LoRAs'} selected"
+            self.lora_summary.set(label)
 
     def start_batch(self):
         reference = Path(self.reference.get().strip())
@@ -227,13 +386,13 @@ class RankingWindow:
 
         self.start.state(["disabled"])
         self.status.set("Preparing the batch…")
-        Thread(target=self.process_batch, args=(reference.resolve(), images, instruction, count, top)).start()
+        Thread(target=self.process_batch, args=(reference.resolve(), images, instruction, count, top, self.loras)).start()
         self.root.after(100, self.check_events)
 
-    def process_batch(self, reference, images, instruction, count, top):
+    def process_batch(self, reference, images, instruction, count, top, loras):
         try:
             result = run_batch(INSTALL, reference, images=images, instruction=instruction, count=count, top=top,
-                               progress=self.events.put)
+                               progress=self.events.put, loras=loras)
         except Exception as error:
             self.events.put(error)
         else:
@@ -282,14 +441,20 @@ class RankingWindow:
             self.table.selection_set(items[0])
         self.status.set(f"Scored {result.scored} of {result.total} images. Shortlist and ranking.csv saved.")
 
-    def selected_image(self) -> Path | None:
+    def selected_files(self) -> tuple[Path, ...]:
         selection = self.table.selection()
         if selection and (row := self.rows.get(selection[0])):
+            paths = []
             if row["shortlist_file"]:
-                return self.folder / row["shortlist_file"]
+                paths.append(self.folder / row["shortlist_file"])
             if row["original_file"]:
-                return Path(row["original_file"])
-        return None
+                paths.append(Path(row["original_file"]))
+            return tuple(path for path in dict.fromkeys(paths) if path.is_file())
+        return ()
+
+    def selected_image(self) -> Path | None:
+        files = self.selected_files()
+        return files[0] if files else None
 
     def resize_preview(self, _event):
         if self.table.selection():
@@ -300,11 +465,11 @@ class RankingWindow:
         row = self.rows.get(selection[0], {}) if selection else {}
         self.selected_status.set(row.get("issue", ""))
         image = self.selected_image()
+        for button in (self.image_button, self.save_button, self.recycle_button):
+            button.state(["!disabled" if image is not None else "disabled"])
         if image is None:
             self.preview.configure(image="", text="Preview unavailable." if selection else "Select a result to preview.")
-            self.image_button.state(["disabled"])
             return
-        self.image_button.state(["!disabled"])
         try:
             with Image.open(image) as opened:
                 frame = ImageOps.exif_transpose(opened).convert("RGB")
@@ -318,6 +483,49 @@ class RankingWindow:
     def open_image(self, _event=None):
         if image := self.selected_image():
             self.open_path(image)
+
+    def save_photo(self):
+        image = self.selected_image()
+        if image is None:
+            return
+        destination = filedialog.asksaveasfilename(parent=self.root, title="Save a copy of this photo",
+                                                   initialfile=image.name, defaultextension=image.suffix,
+                                                   filetypes=[("Image", f"*{image.suffix}")])
+        if not destination:
+            return
+        target = Path(destination)
+        if target.suffix.lower() != image.suffix.lower():
+            self.status.set(f"Use {image.suffix} to save a copy in the original format.")
+            return
+        try:
+            shutil.copyfile(image, target)
+        except OSError as error:
+            self.status.set(str(error))
+        else:
+            self.status.set(f"Saved {target.name}")
+
+    def recycle_photo(self):
+        files = self.selected_files()
+        if not files:
+            return
+        selection = self.table.selection()[0]
+        details = "\n\n".join(str(path) for path in files)
+        if not messagebox.askyesno("Recycle photo", f"Move these files to the Windows Recycle Bin?\n\n{details}",
+                                   parent=self.root, icon="warning", default="no"):
+            return
+        try:
+            for path in files:
+                recycle_file(path)
+        except OSError as error:
+            self.status.set(str(error))
+            self.show_selection()
+        else:
+            del self.rows[selection]
+            self.table.delete(selection)
+            if remaining := self.table.get_children():
+                self.table.selection_set(remaining[0])
+            self.show_selection()
+            self.status.set("Photo moved to the Windows Recycle Bin.")
 
     def open_folder(self):
         if self.folder:
