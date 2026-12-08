@@ -29,9 +29,22 @@ const run = code => vm.runInContext(code, context);
 
 async function main() {
   assert.equal(run('fields().engine'), 'chatterbox-turbo', 'Fresh studio uses Turbo');
+  run("updateLibraryEntry([])");
+  assert.equal(nodes.addVoicePanel.open, true, 'An empty library opens the recording controls');
+  nodes.addVoicePanel.open = false;
+  run("updateLibraryEntry([])");
+  assert.equal(nodes.addVoicePanel.open, false, 'Polling respects a collapsed import panel');
+  run("updateGeneration({state:'generating',message:'Generating speech.'}, {'chatterbox-turbo':true,'qwen':false})");
+  assert.equal(nodes.generationStatus.textContent, 'Generating speech.');
+  assert.equal(nodes.generateAudio.disabled, true);
+  run("updateGeneration({state:'done'}, {'chatterbox-turbo':true,'qwen':false})");
+  assert.equal(nodes.generationStatus.hidden, true);
+  assert.equal(nodes.generateAudio.disabled, false);
   run("el('engine').value='qwen';changeEngine()");
   assert.equal(nodes.soundTools.hidden, true);
   assert.equal(nodes.language.disabled, false);
+  assert.equal(nodes.generateAudio.disabled, true);
+  assert.match(nodes.engineStatus.textContent, /setup\.ps1/);
   run("el('engine').value='chatterbox-turbo';changeEngine()");
   assert.equal(nodes.soundTools.hidden, false);
   assert.equal(nodes.language.value, 'English');

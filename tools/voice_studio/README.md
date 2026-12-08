@@ -18,6 +18,8 @@ pwsh -File tools/voice_studio/launch.ps1 -OpenBrowser
 ```
 
 Setup creates separate Python 3.12 environments and downloads the model files.
+An interrupted download resumes on the next run. Large files are checked
+against the publisher's SHA-256 before Voice Studio uses them.
 Use `setup.ps1 -TurboOnly` to install just the default English voice-cloning
 engine. Run setup again without that switch to add the other engines. To use a
 different data folder, set `VOICE_STUDIO_ROOT` to its absolute path for both setup
@@ -26,9 +28,10 @@ recordings, voice library and takes.
 
 ## Voice and dialogue
 
-1. Click **Add a new voice**. Import an MP4/audio file directly (up to 256 MB),
-   or drop any supported recording into the inbox. Select a 6–15 second clear
-   excerpt visually for Turbo; saved excerpts can be 3–30 seconds for other models.
+1. Import an MP4 or audio file directly (up to 256 MB), or open the samples
+   inbox and drop in a recording. Direct imports open automatically once the
+   audio is ready. Select a 6–15 second clear excerpt for Turbo. The other models
+   can use saved excerpts from 3 to 30 seconds.
 2. Play the selection. Chatterbox uses the audio directly. An optional exact
    transcript applies only to Qwen; blank uses Qwen's speaker-embedding-only mode. No automatic transcription,
    speaker separation or music removal is performed.
@@ -36,8 +39,9 @@ recordings, voice library and takes.
    **Save to voice library**. Repeat for other tones or excerpts, including
    multiple excerpts from the same clip. Select these saved presets on later visits;
    no trimming is needed. Each has an independent reference WAV and transcript.
-4. Write dialogue and click **Generate voice take**. This saves audio only,
-   even if an image is already selected. It never creates a workflow.
+4. Write dialogue and click **Generate voice take**. Generation status is visible
+   across tabs. Dialogue shows which engines still need setup. This step saves
+   audio only, even if an image is already selected.
 5. In **Listen & refine**, play the take. Use **Refine dialogue** to change words
    or delivery and generate another version; previous audio stays saved.
 6. Choose **Use this take for video** when satisfied. In **Video**, select an
@@ -185,7 +189,7 @@ Sources: [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS), installed H3 nodes in
 
 ## Reusable performances and scene setup
 
-Presets are stored under `D:\VoiceStudio\presets`, with one UUID directory per
+Presets are stored under `presets` in the data folder, with one UUID directory per
 performance. Saving creates an independent 24 kHz reference WAV plus metadata;
 changing the original inbox recording does not alter a saved preset. This is
 reference-based voice cloning, not a separately trained model per person. Qwen
@@ -196,7 +200,7 @@ it blank uses speaker-embedding-only mode. Use speech with the desired delivery
 and review generated takes.
 
 Source PNG/JPEG/WebP images are validated (20 MB / 25 megapixel limit), oriented
-and saved as local RGB PNGs in `D:\VoiceStudio\images`. New H3 workflows get
+and saved as local RGB PNGs in the data folder's `images` directory. New H3 workflows get
 unique image copies in the H3 input directory and your visual direction appended
 to the speaking instructions. Existing saved workflows are never edited. Scene,
 preset selection and dialogue drafts survive browser reloads; new result records
@@ -273,7 +277,7 @@ previous notes about automatic workflow creation and the old Results tab.
 POST /api/generate always produces speech only; scene fields from older clients
 cannot trigger export. POST /api/export requires an explicit completed take ID,
 source image and optional visual prompt. Export records are separate files under
-D:\VoiceStudio\exports, with unique workflow/audio/image destinations for each
+`exports` in the data folder, with unique workflow/audio/image destinations for each
 scene. Earlier result manifests and workflows are not rewritten.
 
 Verification: 21 Python tests and the UI script checks pass. Tests prove no export
@@ -309,7 +313,7 @@ sample-based cuts and fades. Play one source at a time to avoid overlapping audi
 
 Limits: 50 pieces, five minutes total; H3 export still allows at most 15 seconds.
 Preview WAVs are cached by source fingerprint and edit recipe under
-D:\VoiceStudio\previews. Saved edits live under output with the other takes.
+`previews` in the data folder. Saved edits live under output with the other takes.
 No automatic cleanup deletes owner audio. This is sequential phrase assembly,
 not a multitrack mixer or transcript-aligned editor.
 

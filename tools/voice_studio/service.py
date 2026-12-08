@@ -38,6 +38,11 @@ def worker_python(model):
     return ROOT / '.venv-chatterbox/Scripts/python.exe'
 
 
+def engine_ready(engine):
+    model = models.model_for_engine(engine)
+    return worker_python(model).is_file() and not models.missing_files(ROOT, model)
+
+
 def watcher():
     while True:
         try:
@@ -205,6 +210,7 @@ class Handler(BaseHTTPRequestHandler):
             outputs = sorted((ROOT / 'output').glob('*.result.json'), reverse=True)
             saved = core.read_records(outputs)
             return self.send(200, dict(samples=entries, presets=core.presets(ROOT), job=STATUS, inbox=str(ROOT / 'inbox'),
+                engines={engine: engine_ready(engine) for engine in engines.ENGINES},
                 outputs=[r for r in saved if r.get('kind') != 'clip'], clips=[r for r in saved if r.get('kind') == 'clip'], exports=core.read_records(sorted((ROOT / 'exports').glob('*.json'), reverse=True))))
         if path.startswith('/media/'):
             try:
@@ -327,8 +333,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, editing.save_clip(ROOT, data))
             if self.path == '/api/generate':
                 engine = engines.settings(data)['engine']
-                model = models.model_for_engine(engine)
-                if models.missing_files(ROOT, model) or not worker_python(model).is_file():
+                if not engine_ready(engine):
                     return self.send(503, {'error': f'{engine} needs local model files and a Python environment. Run setup.ps1.'})
                 if engine == 'chatterbox-vc':
                     conversion_source(ROOT,data)

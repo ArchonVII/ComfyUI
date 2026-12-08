@@ -1,40 +1,41 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
 <title>Voice Studio</title>
 <style>
 :root{color-scheme:dark;font:15px system-ui;background:#10131a;color:#edf0f7;--muted:#a5afc2;--line:#30394a;--accent:#9cb5ff}*{box-sizing:border-box}[hidden]{display:none!important}body{max-width:1080px;margin:0 auto;padding:30px 28px 60px}header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:28px}h1{font-size:25px;letter-spacing:-.8px;margin:0}.brand small{display:block;margin-top:5px}h2{font-size:29px;letter-spacing:-.7px;margin:8px 0}h3{font-size:18px;margin:0 0 14px}p{line-height:1.55;color:var(--muted);margin:10px 0 20px}small,.hint{color:var(--muted);font-size:13px;line-height:1.5}button,.button{font:inherit;border:1px solid transparent;border-radius:8px;padding:11px 17px;background:#aac0ff;color:#13224b;font-weight:650;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}button:hover,.button:hover{filter:brightness(1.12)}button:disabled{opacity:.45;cursor:default}.secondary{background:#242c3a;color:#dce4f7;border-color:var(--line)}.quiet{background:transparent;color:var(--muted);border-color:var(--line)}a{color:var(--accent)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px;background:#191e28;border:1px solid var(--line);border-radius:12px}.tabs button{background:transparent;color:var(--muted);padding:14px 8px}.tabs button[aria-selected=true]{background:#303e5e;color:white}.stepnum{display:inline-flex;border:1px solid #56647f;border-radius:50%;height:24px;width:24px;align-items:center;justify-content:center;font-size:12px}.context{display:flex;justify-content:space-between;gap:16px;padding:15px 5px;font-size:13px;color:var(--muted)}.context strong{color:#d9e3fb;font-weight:500}.panel{background:#191f2b;border:1px solid var(--line);border-radius:14px;padding:30px 34px;margin-top:8px;min-height:400px}.eyebrow{font-size:11px;color:var(--accent);letter-spacing:1.8px;text-transform:uppercase}.intro{margin-bottom:28px;max-width:650px}.field{max-width:720px}label{display:block;font-size:14px;font-weight:600;margin:20px 0 8px}input,select,textarea{width:100%;padding:12px;border:1px solid #414e65;background:#101722;color:#edf0f7;border-radius:8px;font:inherit}textarea{resize:vertical;line-height:1.65;min-height:115px}#text{min-height:175px;font-size:18px}#transcript{min-height:90px}.row{display:flex;gap:18px}.row>div{flex:1;min-width:0}.actions{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:28px;padding-top:22px}.buttons{display:flex;align-items:center;gap:10px;flex-wrap:wrap}details{margin-top:22px;border-top:1px solid var(--line);padding-top:18px}summary{cursor:pointer;color:#c4d0e8;font-weight:550}details p{font-size:13px}.help{font-size:13px;line-height:1.8;color:var(--muted)}audio{display:block;width:100%;max-width:650px;margin:15px 0}.alert{background:#452c2e;border:1px solid #ac7072;padding:14px 18px;border-radius:8px;margin:12px 0;color:#ffe1df}.upload{background:#121925;border:1px dashed #566784;border-radius:12px;padding:22px}.upload label{margin-top:0}#scenePreview{max-width:100%;max-height:220px;border-radius:8px;margin-top:14px}#imageStatus{margin-bottom:0}.take{padding:22px 0;border-bottom:1px solid var(--line)}.take p{margin:0 0 12px}.take audio{margin:14px 0}.take a,.take button{margin-right:16px;font-size:13px}.take button{padding:8px 12px}.job{border-left:3px solid var(--accent);padding:4px 0 4px 18px;margin:24px 0}.job p{margin:0}.pill{font-size:12px;color:#bdd9cc;border:1px solid #36564c;padding:5px 9px;border-radius:20px}#scriptStatus{white-space:pre-wrap;font-size:13px}#result{display:none}#sourceAudio{max-width:none}.empty{padding:25px 0;color:var(--muted)}code{color:#c6d4f2}@media(max-width:650px){body{padding:20px 14px}header{align-items:flex-start}.panel{padding:22px 18px}.tabs button{font-size:12px;flex-direction:column;gap:6px;padding:10px 4px}.row{flex-direction:column;gap:0}.context{flex-direction:column;gap:6px}h2{font-size:25px}.actions{align-items:stretch}.actions>.buttons{width:100%}.actions button{flex:1}.pill{display:none}}
 .tagbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:12px 0 8px}.tagbar button{padding:6px 10px;font-size:12px;font-weight:550;border-radius:6px;background:#242e40;color:#d5e0f9;border:1px solid #43516a}.tagbar button code{font-size:11px;color:#a9bbdf}.taghint{margin:0 0 12px;font-size:12px;color:var(--muted)}
 .wave-editor{margin:18px 0;padding:16px;border:1px solid #3d4a61;border-radius:10px;background:#111823}.wave-editor canvas{display:block;width:100%;height:150px;touch-action:none;cursor:crosshair;border:1px solid #45577b;border-radius:6px}.wave-status{font-size:13px;margin:0 0 10px}.wave-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.wave-tools button{font-size:12px;padding:7px 10px}.wave-ranges{display:flex;gap:20px}.wave-ranges>label{flex:1;margin:10px 0;font-size:12px}.wave-editor input[type=range]{padding:0;accent-color:#a9bfff;height:25px;background:transparent}.wave-pan-label{font-size:12px;margin:12px 0}.wave-readout{margin:5px 0 0;font-variant-numeric:tabular-nums}.editor-panel{margin:24px 0;padding:22px;border:1px solid #65799d;border-radius:12px;background:#151d2a}.assembly-heading{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-top:30px}.assembly-heading h3{margin:0}.assembly-heading button{margin-left:auto;font-size:12px}.piece{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#253147;padding:12px;margin:8px 0;border-radius:6px;cursor:grab}.piece span{flex:1;min-width:160px;font-size:13px}.piece button{padding:6px 9px;font-size:12px}.piece-list{min-height:58px;border:1px dashed #485b77;padding:10px;border-radius:8px;color:#b3c3dd;font-size:13px}.check{display:flex;align-items:center;gap:10px;font-size:13px}.check input{width:auto}.editor-panel .buttons h3{flex:1;margin:0}#sourceAudio{display:none}@media(max-width:650px){.editor-panel{padding:14px}.wave-editor{padding:10px}.wave-ranges{gap:8px}.check{flex-wrap:wrap}}
 </style></head><body>
-<header><div class="brand"><h1>Voice Studio</h1><small>Turn a saved voice into dialogue for your video.</small></div><div class="buttons"><button onclick="showStep('voice');addVoice()">＋ Add a new voice</button><span class="pill">All files stay local</span></div></header>
-<nav class="tabs" role="tablist" aria-label="Create a speaking video">
+<header><div class="brand"><h1>Voice Studio</h1><small>Clone a voice from a recording and generate dialogue locally.</small></div><div class="buttons"><button onclick="showStep('voice');addVoice()">＋ Add a new voice</button></div></header>
+<nav class="tabs" role="tablist" aria-label="Voice Studio">
 <button id="tab-voice" role="tab" aria-selected="true" aria-controls="panel-voice" onclick="showStep('voice')"><span class="stepnum">1</span> Voice Library</button>
 <button id="tab-dialogue" role="tab" aria-selected="false" aria-controls="panel-dialogue" onclick="showStep('dialogue')"><span class="stepnum">2</span> Dialogue</button>
 <button id="tab-results" role="tab" aria-selected="false" aria-controls="panel-results" onclick="showStep('results')"><span class="stepnum">3</span> Listen & refine</button>
 <button id="tab-video" role="tab" aria-selected="false" aria-controls="panel-video" onclick="showStep('video')"><span class="stepnum">4</span> Video</button>
 </nav>
-<div class="context"><span>Voice: <strong id="voiceSummary">Choose a voice to begin</strong></span><span id="modeSummary">Video setup is optional</span></div>
+<div class="context"><span>Voice: <strong id="voiceSummary">Choose a voice to begin</strong></span><strong id="generationStatus" role="status" hidden></strong><span id="modeSummary">Video setup is optional</span></div>
 <div id="notice" class="alert" role="alert" hidden></div>
 <input id="recordingFile" type="file" accept=".mp4,.mov,.mkv,.webm,.avi,.m4v,.wav,.mp3,.m4a,.flac,.ogg" hidden onchange="importRecording()"><p id="importStatus" role="status" hidden></p><main>
 <section id="panel-voice" class="panel" role="tabpanel" aria-labelledby="tab-voice">
-<div class="eyebrow">Step 1 · Choose who speaks</div><h2>Your voice library</h2><p class="intro">Choose a saved performance. Add a voice only when you need a new person or a different tone.</p>
-<div class="field"><label for="preset">Saved voice & performance</label><select id="preset" onchange="choosePreset()"><option value="">Choose a saved voice…</option></select><p id="presetInfo" class="hint"></p><audio id="presetAudio" controls hidden></audio>
-<button class="secondary" onclick="addVoice()">＋ Add a new voice / performance</button>
+<div class="eyebrow">Step 1 · Choose who speaks</div><h2>Your voice library</h2><p id="libraryIntro" class="intro">Choose a saved performance, or add a new recording.</p>
+<div class="field"><div id="savedVoiceControls"><label for="preset">Saved voice & performance</label><select id="preset" onchange="choosePreset()"><option value="">Choose a saved voice…</option></select><p id="presetInfo" class="hint"></p><audio id="presetAudio" controls hidden></audio></div>
 <details id="addVoicePanel" hidden><summary>Import and save a new performance</summary>
 <div id="referenceEditor">
-<p>Import a recording or drop it in the inbox. Select it below, trim visually, then save a reusable voice.</p><button class="secondary" onclick="el('recordingFile').click()">Import audio / video…</button> <button class="secondary" onclick="openFolder('inbox')">Open samples inbox</button>
-<label for="sample">Recording</label><select id="sample" onchange="selected()"><option value="">Waiting for samples…</option></select><p id="sampleInfo" class="hint">New recordings appear here automatically.</p><audio id="sourceAudio" controls hidden></audio>
+<p>Choose an audio or video file, or drop it in the samples inbox.</p><button onclick="el('recordingFile').click()">Import recording…</button> <button class="secondary" onclick="openFolder('inbox')">Open samples inbox</button>
+<div id="recordingControls" hidden><label for="sample">Recording</label><select id="sample" onchange="selected()"><option value="">Waiting for samples…</option></select><p id="sampleInfo" class="hint">New recordings appear here automatically.</p><audio id="sourceAudio" controls hidden></audio></div>
+<div id="trimControls" hidden>
 <input id="start" type="hidden" value="0"><input id="duration" type="hidden" value="10">
 <div id="referenceWave" class="wave-editor"></div><p class="hint">Drag to choose 6–15 seconds of clear speech for Turbo. Original, Multilingual and Qwen also accept saved clips down to 3 seconds. Zoom in to adjust the edges without typing times.</p><audio id="excerpt" controls hidden></audio>
 <div class="row"><div><label for="person">Person</label><input id="person" maxlength="100" placeholder="e.g. Alex"></div><div><label for="performance">Performance</label><input id="performance" maxlength="100" placeholder="e.g. Calm, angry, laughing"></div></div>
 <label for="transcript">Exact words in the excerpt <span class="hint">— optional</span></label><textarea id="transcript" placeholder="Optional for Qwen: the exact words in this excerpt. Chatterbox uses the audio directly."></textarea>
 <p class="hint">Save separate performances for different tones. A name such as “Angry” labels the reference; it does not guarantee emotion in the result.</p><div class="buttons"><button onclick="savePreset()">Save to voice library</button><button class="quiet" onclick="el('addVoicePanel').hidden=true">Cancel</button></div><p id="libraryStatus" role="status"></p>
-</div></details></div>
-<div class="actions"><span class="hint">Saved voices are ready to reuse. No trimming each time.</span><button onclick="continueDialogue()">Next: write dialogue →</button></div>
+</div></div></details></div>
+<div class="actions"><button id="continueToDialogue" onclick="continueDialogue()" disabled>Next: write dialogue →</button></div>
 </section>
 <section id="panel-dialogue" class="panel" role="tabpanel" aria-labelledby="tab-dialogue" hidden>
 <div class="eyebrow">Step 2 · Give the voice its lines</div><h2 id="dialogueHeading">What should they say?</h2><p id="dialogueIntro" class="intro">Write the spoken words, then generate a take to listen to. You can revise it before making a video.</p>
 <label for="engine">What do you want to do?</label><select id="engine" onchange="changeEngine()"><option value="chatterbox-turbo" selected>Sound cues · Chatterbox Turbo · English</option><option value="chatterbox">Expressive delivery · Chatterbox Original</option><option value="chatterbox-multilingual">Other languages · Chatterbox Multilingual V2</option><option value="chatterbox-vc">Convert a recorded performance · Chatterbox</option><option value="qwen">Qwen · alternative text model</option></select><p id="engineHint" class="hint"></p><p id="referenceHint" class="hint" role="status"></p>
+<p id="engineStatus" class="hint" role="status" hidden></p>
 <div id="textTools"><label for="text">Dialogue</label><textarea id="text" maxlength="1000" placeholder="Write the line you want this voice to say…"></textarea>
 <div id="soundTools"><div class="tagbar" role="group" aria-label="Add a vocal sound">
 <button type="button" onclick="insertTag('[laugh]')">Laugh</button><button type="button" onclick="insertTag('[chuckle]')">Chuckle</button><button type="button" onclick="insertTag('[sigh]')">Sigh</button><button type="button" onclick="insertTag('[gasp]')">Gasp</button>
@@ -88,11 +89,105 @@
 </section></main>
 <script>
 let activeStep='voice',selectedTake=null,exporting=false,lastExports='',samples=[],presets=[],presetSignature='',imageKey='',uploading=false,imageRequest=0,excerptRequest=0,signature='',lastOutputs='';const el=id=>document.getElementById(id);
+let libraryLoaded = false, availableEngines = {}, generationJob = {}, submittingGeneration = false;
+let pendingRecording = null;
+
+function updateLibraryEntry(rows) {
+  const empty = rows.length === 0;
+  el('libraryIntro').textContent = empty
+    ? 'Import your first recording, select a clear speech excerpt, and save it as a voice.'
+    : 'Choose a saved performance, or add a new recording.';
+  el('preset').disabled = empty;
+  el('savedVoiceControls').hidden = empty;
+  if (!libraryLoaded && empty) {
+    el('addVoicePanel').hidden = false;
+    el('addVoicePanel').open = true;
+  }
+  libraryLoaded = true;
+}
+
+function generationControls() {
+  const engine = el('engine').value || 'chatterbox-turbo';
+  const needsSetup = availableEngines[engine] === false;
+  const busy = ['queued', 'generating'].includes(generationJob.state);
+  const status = el('engineStatus');
+  const message = needsSetup ? engineLabel(engine) + ' needs setup. Run setup.ps1 to install it.' : '';
+  status.hidden = !needsSetup;
+  if (status.textContent !== message) status.textContent = message;
+  el('generateAudio').disabled = needsSetup || busy || submittingGeneration;
+}
+
+function updateGeneration(job, installed) {
+  availableEngines = installed || {};
+  generationJob = job;
+  for (const option of el('engine').options || []) {
+    const label = option.dataset.label ??= option.textContent;
+    const text = installed?.[option.value] === false ? label + ' (setup needed)' : label;
+    if (option.textContent !== text) option.textContent = text;
+  }
+  const status = el('generationStatus');
+  const message = ['queued', 'generating'].includes(job.state) ? job.message
+    : job.state === 'error' ? 'Generation failed. See Listen & refine.' : '';
+  if (status.textContent !== message) status.textContent = message;
+  status.hidden = !message;
+  generationControls();
+}
 async function post(path,data){const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const v=await r.json();if(!r.ok)throw Error(v.error||'Request failed');return v}
 function fields(){return {engine:el('engine').value||'chatterbox-turbo',native:nativeFields(),seed:el('seed').value,conversion:performanceSelection(),preset:el('preset').value,image:imageKey,prompt:el('scenePrompt').value,sample:el('sample').value,start:Number(el('start').value),duration:Number(el('duration').value),transcript:el('transcript').value,text:el('text').value,language:el('language').value,controls:{speed:Number(el('speed').value),pitch:Number(el('pitch').value),volume:Number(el('volume').value)}}}
 function insertTag(tag){const box=el('text');box.setRangeText(' '+tag+' ',box.selectionStart,box.selectionEnd,'end');box.focus();saveDraft()}
 function updateReferenceHint(){const turbo=(el('engine').value||'chatterbox-turbo')==='chatterbox-turbo';const preset=presets.find(p=>p.id===el('preset').value);const duration=preset?Number(preset.duration):el('sample').value?Number(el('duration').value):null;el('referenceHint').textContent=turbo&&duration!==null&&duration<=5?'This reference is '+duration.toFixed(1)+' seconds. Chatterbox needs more than 5 seconds: save a longer performance or select Qwen.':'';}
-async function importRecording(){const file=el('recordingFile').files[0];if(!file)return;const status=el('importStatus');status.hidden=false;status.textContent='Importing '+file.name+' locally…';try{if(file.size>256*1024*1024)throw Error('Use the inbox folder for files larger than 256 MB.');const r=await fetch('/api/import?name='+encodeURIComponent(file.name),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file});const data=await r.json();if(!r.ok)throw Error(data.error);status.textContent=data.message;await refresh()}catch(e){status.textContent=e.message}finally{el('recordingFile').value=''}}
+async function importRecording() {
+  const input = el('recordingFile');
+  const file = input.files[0];
+  if (!file) return;
+  const status = el('importStatus');
+  const step = activeStep;
+  const target = step === 'dialogue' ? 'performanceSource' : 'sample';
+  const previous = el(target).value;
+  pendingRecording = null;
+  input.disabled = true;
+  status.hidden = false;
+  status.textContent = 'Importing ' + file.name + ' locally…';
+  try {
+    if (file.size > 256 * 1024 * 1024) throw Error('Use the inbox folder for files larger than 256 MB.');
+    const response = await fetch('/api/import?name=' + encodeURIComponent(file.name), {
+      method: 'POST', headers: {'Content-Type':'application/octet-stream'}, body: file
+    });
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error);
+    pendingRecording = {name: data.name, label: file.name, step, target, previous};
+    status.textContent = 'Preparing ' + file.name + '…';
+    await refresh();
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    input.value = '';
+    input.disabled = false;
+  }
+}
+
+function finishRecordingImport(rows) {
+  if (!pendingRecording) return;
+  const {name, label, step, target, previous} = pendingRecording;
+  const recording = rows.find(row => row.source.replaceAll('\\', '/') === 'Imports/' + name);
+  if (!recording) return;
+  pendingRecording = null;
+  const status = el('importStatus');
+  if (recording.status !== 'ready') {
+    status.textContent = 'Could not import ' + label + '. ' + recording.error;
+    return;
+  }
+  status.textContent = label + ' is ready.';
+  const picker = el(target);
+  if (activeStep !== step || picker.value !== previous) return;
+  if (target === 'sample' && !el('preset').value) {
+    picker.value = recording.id;
+    selected();
+  } else if (target === 'performanceSource' && el('engine').value === 'chatterbox-vc') {
+    picker.value = recording.audio;
+    loadPerformance();
+  }
+}
 let performanceWave=null,conversionDraft=null;
 const nativeNames=['exaggeration','cfg_weight','temperature','repetition_penalty','top_p','min_p','top_k'];
 function nativeDefaults(engine){return {exaggeration:.5,cfg_weight:.5,temperature:.8,repetition_penalty:engine==='chatterbox-multilingual'?2:1.2,top_p:engine==='chatterbox-turbo'?.95:1,min_p:.05,top_k:1000};}
@@ -107,7 +202,7 @@ function changeEngine(save=true){
  const languages=engine==='chatterbox-multilingual'?['English','Arabic','Danish','German','Greek','Spanish','Finnish','French','Hebrew','Hindi','Italian','Japanese','Korean','Malay','Dutch','Norwegian','Polish','Portuguese','Russian','Swedish','Swahili','Turkish','Chinese']:engine==='qwen'?['English','Auto','Spanish','French','German','Italian','Portuguese','Chinese','Japanese','Korean','Russian']:['English'];
  const previous=el('language').value;el('language').replaceChildren();for(const name of languages)el('language').add(new Option(name,name));el('language').value=languages.includes(previous)?previous:'English';el('language').disabled=languages.length===1;
  el('engineHint').textContent=vc?'Choose a target voice in Voice Library, then select the performance recording below.':turbo?'Native sound cues. Use a saved reference longer than 5 seconds.':expressive?'Native expressiveness and guidance control the generated performance. Sound cues such as [laugh] belong to Turbo.':'Alternative multilingual model. Chatterbox sound cues and native controls do not apply.';
- el('generateAudio').textContent=vc?'Convert performance →':'Generate voice take →';updateReferenceHint();if(save)resetNative();else nativeReadouts();if(vc&&el('performanceSource').value&&performanceWave?.source!==el('performanceSource').value)loadPerformance();
+ el('generateAudio').textContent=vc?'Convert performance →':'Generate voice take →';generationControls();updateReferenceHint();if(save)resetNative();else nativeReadouts();if(vc&&el('performanceSource').value&&performanceWave?.source!==el('performanceSource').value)loadPerformance();
 }
 function performanceSelection(){return performanceWave?.ready?{audio:performanceWave.source,start:performanceWave.a,end:performanceWave.b}:conversionDraft;}
 function updatePerformanceSources(rows){const picker=el('performanceSource'),signature=JSON.stringify(rows.map(r=>r.audio));if(picker.dataset.signature===signature){if(el('engine').value==='chatterbox-vc'&&picker.value&&performanceWave?.source!==picker.value)loadPerformance();return}picker.dataset.signature=signature;const previous=picker.value||conversionDraft?.audio;picker.replaceChildren(new Option('Choose an imported recording or saved take…',''));for(const row of rows)picker.add(new Option((row.title||row.source||row.speaker)+' · '+Number(row.duration).toFixed(1)+'s · '+row.audio.split('/').pop(),row.audio));if(rows.some(r=>r.audio===previous)){picker.value=previous;if(el('engine').value==='chatterbox-vc'&&performanceWave?.source!==previous)loadPerformance()}}
@@ -123,14 +218,40 @@ async function openFolder(folder){try{await post('open',{folder})}catch(e){error
 function invalidateExcerpt(){updateReferenceHint();++excerptRequest;el('excerpt').pause();el('excerpt').hidden=true;el('excerpt').removeAttribute('src')}
 function selected(){invalidateExcerpt();const s=samples.find(x=>x.id===el('sample').value);el('sourceAudio').hidden=!s;updateSummary();if(!s){el('sourceAudio').pause();el('sourceAudio').removeAttribute('src');el('sampleInfo').textContent='Choose an extracted sample.';el('person').value='';el('transcript').value='';if(typeof loadReferenceWave==='function')loadReferenceWave(null);return}el('person').value=s.speaker;el('sampleInfo').textContent=s.source+' · '+s.duration.toFixed(1)+' seconds';el('sourceAudio').src='/media/'+s.audio;const p=s.profile||{};el('duration').value=p.duration??Math.min(10,Math.floor(s.duration*10)/10);el('start').value=p.start??0;el('transcript').value=p.transcript||'';if(typeof loadReferenceWave==='function')loadReferenceWave(s)}
 async function preview(){const request=++excerptRequest;try{const r=await post('preview',fields());if(request!==excerptRequest)return;el('excerpt').hidden=false;el('excerpt').src='/media/'+r.audio}catch(e){if(request===excerptRequest)error(e)}}
-async function generate(){try{requireVoice();if(el('engine').value==='chatterbox-vc'&&!performanceWave?.ready)throw Error('Choose a performance recording and wait for its waveform.');el('generateAudio').disabled=true;const {image,prompt,...speech}=fields();await post('generate',speech);showStep('results');await refresh()}catch(e){error(e);el('generateAudio').disabled=false}}
+async function generate(){
+  if (submittingGeneration) return;
+  try {
+    requireVoice();
+    if (el('engine').value==='chatterbox-vc' && !performanceWave?.ready) throw Error('Choose a performance recording and wait for its waveform.');
+    submittingGeneration = true;
+    generationControls();
+    const {image,prompt,...speech} = fields();
+    await post('generate',speech);
+    showStep('results');
+    await refresh();
+  } catch(e) {
+    error(e);
+  } finally {
+    submittingGeneration = false;
+    generationControls();
+  }
+}
 async function refresh(){try{const r=await fetch('/api/state');const data=await r.json();samples=data.samples.filter(s=>s.status==='ready');const sig=JSON.stringify(data.samples);if(sig!==signature){signature=sig;const previous=el('sample').value;el('sample').replaceChildren(new Option(samples.length?'Choose an extracted sample…':'Waiting for samples…',''));for(const s of samples){const o=document.createElement('option');o.value=s.id;o.textContent=s.speaker+' — '+s.source;el('sample').append(o)}if(samples.some(s=>s.id===previous))el('sample').value=previous;else selected();const failed=data.samples.filter(s=>s.status==='error');if(failed.length)el('sampleInfo').textContent=failed.map(s=>s.source+': '+s.error).join('\n')}
-updatePresets(data.presets||[]);updatePerformanceSources([...samples,...data.outputs,...(data.clips||[])]);const busy=['queued','generating'].includes(data.job.state);el('generate').disabled=exporting||uploading||!selectedTake;el('generateAudio').disabled=busy;updateSummary();if(data.job.message)el('status').textContent=data.job.state==='done'?'Saved takes are ready. Listen below, then refine or choose a take for video.':data.job.message;if(data.job.audio&&el('result').dataset.file!==data.job.audio){el('result').hidden=false;el('result').src='/media/'+data.job.audio;el('result').dataset.file=data.job.audio}
+updateLibraryEntry(data.presets||[]);
+el('recordingControls').hidden = !data.samples.length;
+updatePresets(data.presets||[]);
+updatePerformanceSources([...samples,...data.outputs,...(data.clips||[])]);
+finishRecordingImport(data.samples);
+updateGeneration(data.job,data.engines);
+el('generate').disabled=exporting||uploading||!selectedTake;
+updateSummary();
+if(data.job.message)el('status').textContent=data.job.state==='done'?'Saved takes are ready. Listen below, then refine or choose a take for video.':data.job.message;
+if(data.job.audio&&el('result').dataset.file!==data.job.audio){el('result').hidden=false;el('result').src='/media/'+data.job.audio;el('result').dataset.file=data.job.audio}
 if(typeof updateEditorTakes==='function')updateEditorTakes([...data.outputs,...(data.clips||[])]);if(typeof renderClipLibrary==='function')renderClipLibrary(data.clips||[]);renderExports(data.exports||[]);const outs=JSON.stringify(data.outputs);if(outs!==lastOutputs){lastOutputs=outs;el('takes').replaceChildren();if(!data.outputs.length)el('takes').textContent='No dialogue generated yet.';for(const out of data.outputs){const div=document.createElement('div');div.className='take';div.dataset.search=[out.title,out.speaker,out.performance,out.text,out.engine,out.audio].filter(Boolean).join(' ').toLowerCase();const label=document.createElement('p');label.textContent=(out.title?out.title+' · ':'')+out.speaker+(out.performance?' / '+out.performance:'')+(out.engine?' · '+engineLabel(out.engine):out.text?' · Qwen':'')+' · '+out.duration.toFixed(1)+' seconds · '+out.audio.split('/').pop().replace('dialogue-','').replace('.wav','');const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.src='/media/'+out.audio;const a=document.createElement('a');a.href=audio.src;a.download=out.audio.split('/').pop();a.textContent='Download WAV';div.append(label,a,audio);const edit=document.createElement('button');edit.className='secondary';edit.textContent=out.edit?'Edit combined take':'Edit / splice';edit.onclick=()=>openEditor(out);div.append(edit);const use=document.createElement('button');use.textContent=out.duration>15?'Trim for video (over 15s)':'Use this take for video';use.onclick=()=>out.duration>15?trimForVideo(out):selectTake(out);div.append(use);if(out.text||out.conversion){const reuse=document.createElement('button');reuse.className='secondary';reuse.textContent=out.conversion?'Refine conversion':'Refine dialogue';reuse.onclick=()=>reuseTake(out);div.append(reuse);if(out.seed!==undefined){const repeat=document.createElement('button');repeat.className='quiet';repeat.textContent='Repeat settings';repeat.onclick=()=>{reuseTake(out);el('seed').value=out.seed;saveDraft()};div.append(repeat)}}if(out.workflow){const w=document.createElement('a');w.href='/workflow/'+out.audio.split('/').pop().replace(/\.wav$/,'.json');w.download=out.workflow.split(/[\\/]/).pop();w.textContent='Download H3 workflow';div.append(w)}el('takes').append(div)}filterTakes()}}catch(e){el('status').textContent='Voice Studio is unavailable. Use the desktop shortcut to start it.'}}
 
 const steps=['voice','dialogue','results','video'];
 function showStep(name){if(typeof WaveEditor!=='undefined')WaveEditor.active?.stop();activeStep=name;for(const step of steps){el('panel-'+step).hidden=step!==name;el('tab-'+step).setAttribute('aria-selected',String(step===name))}el('notice').hidden=true;updateSummary()}
-function updateSummary(){const p=presets.find(p=>p.id===el('preset').value);const s=samples.find(s=>s.id===el('sample').value);el('voiceSummary').textContent=activeStep==='video'&&selectedTake?selectedTake.speaker+(selectedTake.performance?' / '+selectedTake.performance:''):p?p.person+' / '+p.name:s?s.speaker+' / unsaved excerpt':'Choose a voice to begin';el('modeSummary').textContent=imageKey?'Video image ready':'Video setup is optional'}
+function updateSummary(){const p=presets.find(p=>p.id===el('preset').value);const s=samples.find(s=>s.id===el('sample').value);el('trimControls').hidden=!s;el('continueToDialogue').disabled=!p&&!s;el('voiceSummary').textContent=activeStep==='video'&&selectedTake?selectedTake.speaker+(selectedTake.performance?' / '+selectedTake.performance:''):p?p.person+' / '+p.name:s?s.speaker+' / unsaved excerpt':'Choose a voice to begin';el('modeSummary').textContent=imageKey?'Video image ready':'Video setup is optional'}
 function addVoice(){el('preset').value='';choosePreset();el('addVoicePanel').hidden=false;el('addVoicePanel').open=true;el('referenceEditor').hidden=false}
 function requireVoice(){if(!el('preset').value&&!el('sample').value){showStep('voice');throw Error('Choose a saved voice, or add a performance first.')}}
 function continueDialogue(){try{requireVoice();showStep('dialogue')}catch(e){error(e)}}

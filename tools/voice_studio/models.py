@@ -2,6 +2,7 @@
 import argparse
 import os
 from pathlib import Path
+from urllib.parse import quote
 
 
 MODELS = {
@@ -49,13 +50,21 @@ def missing_files(root, model):
 
 
 def install(model):
-    from huggingface_hub import hf_hub_download, snapshot_download
+    from huggingface_hub import HfApi, hf_hub_download, snapshot_download
+    from download_weights import CHUNK_BYTES, download_weight
 
     root = data_root()
     _, repo, revision, files = MODELS[model]
     destination = model_folder(root, model)
     print(f'Downloading {repo} into {destination}', flush=True)
-    snapshot_download(repo_id=repo, revision=revision, allow_patterns=files,
+    entries = HfApi().model_info(repo, revision=revision, files_metadata=True, token=False).siblings
+    weights = {entry.rfilename: entry.lfs for entry in entries
+               if entry.rfilename in files and entry.lfs and entry.lfs.size > CHUNK_BYTES}
+    for name, info in weights.items():
+        url = f'https://huggingface.co/{repo}/resolve/{revision}/{quote(name)}'
+        download_weight(url, destination / name, info.size, info.sha256)
+    small_files = [name for name in files if name not in weights]
+    snapshot_download(repo_id=repo, revision=revision, allow_patterns=small_files,
                       local_dir=destination, token=False)
     missing = missing_files(root, model)
     if missing:
