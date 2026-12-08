@@ -158,12 +158,15 @@ class RankingWindow:
         self.root = root
         self.mode = tk.StringVar(value="generate")
         self.reference = tk.StringVar()
+        self.body = tk.StringVar()
+        self.identity = tk.StringVar()
+        self.whole_head = tk.BooleanVar(value=False)
         self.images = tk.StringVar()
         self.count = tk.StringVar(value="8")
         self.top = tk.StringVar(value="3")
         self.loras = ()
         self.lora_summary = tk.StringVar(value="None selected")
-        self.status = tk.StringVar(value="Choose a reference image to begin.")
+        self.status = tk.StringVar(value="Choose a photo to begin.")
         self.selected_status = tk.StringVar()
         self.events = Queue()
         self.folder = None
@@ -211,8 +214,9 @@ class RankingWindow:
         self.root.option_add("*TCombobox*Listbox.background", CONTROL)
         self.root.option_add("*TCombobox*Listbox.foreground", TEXT)
         style.configure("TRadiobutton", indicatorbackground=CONTROL, indicatorforeground=ACCENT)
-        style.map("TRadiobutton", background=[("active", CONTROL), ("focus", CONTROL)],
-                  foreground=[("active", TEXT), ("focus", TEXT)])
+        for control in ("TRadiobutton", "TCheckbutton"):
+            style.map(control, background=[("active", CONTROL), ("focus", CONTROL)],
+                      foreground=[("active", TEXT), ("focus", TEXT)])
         style.configure("Treeview", background=PANEL, fieldbackground=PANEL, rowheight=29, borderwidth=0)
         style.configure("Treeview.Heading", background=CONTROL, foreground=MUTED, relief="flat", font=FONT)
         style.map("Treeview", background=[("selected", "#223950")], foreground=[("selected", "#e9f3fd")])
@@ -225,13 +229,15 @@ class RankingWindow:
         form.columnconfigure(1, weight=1)
         modes = ttk.Frame(form)
         modes.grid(row=0, columnspan=3, sticky="w", pady=(0, 10))
-        for label, mode in (("Generate Flux edits", "generate"), ("Rank existing images", "rank")):
+        for label, mode in (("Generate Flux edits", "generate"), ("Swap with SAM3", "swap"), ("Rank existing images", "rank")):
             ttk.Radiobutton(modes, text=label, value=mode, variable=self.mode, command=self.change_mode).pack(
                 side="left", padx=(0, 20)
             )
 
-        ttk.Label(form, text="Reference photo").grid(row=1, column=0, sticky="w", padx=(0, 12), pady=(0, 8))
-        ttk.Entry(form, textvariable=self.reference).grid(row=1, column=1, sticky="ew", pady=(0, 8))
+        self.reference_label = ttk.Label(form, text="Reference photo", width=15)
+        self.reference_label.grid(row=1, column=0, sticky="w", padx=(0, 12), pady=(0, 8))
+        self.reference_entry = ttk.Entry(form, textvariable=self.reference)
+        self.reference_entry.grid(row=1, column=1, sticky="ew", pady=(0, 8))
         ttk.Button(form, text="Browse…", command=self.choose_reference).grid(row=1, column=2, padx=(8, 0), pady=(0, 8))
 
         self.generate_form = ttk.Frame(form)
@@ -252,14 +258,25 @@ class RankingWindow:
         ttk.Entry(self.rank_form, textvariable=self.images).grid(row=0, column=1, sticky="ew")
         ttk.Button(self.rank_form, text="Browse…", command=self.choose_folder).grid(row=0, column=2, padx=(8, 0))
 
+        self.swap_form = ttk.Frame(form)
+        self.swap_form.columnconfigure(1, weight=1)
+        ttk.Label(self.swap_form, text="Identity photo", width=15).grid(row=0, column=0, sticky="w", padx=(0, 12))
+        ttk.Entry(self.swap_form, textvariable=self.identity).grid(row=0, column=1, sticky="ew")
+        ttk.Button(self.swap_form, text="Browse…", command=lambda: self.choose_photo(self.identity, "Choose the identity photo")).grid(
+            row=0, column=2, padx=(8, 0)
+        )
+        ttk.Checkbutton(self.swap_form, text="Replace whole head, including hair", variable=self.whole_head).grid(
+            row=1, column=1, sticky="w", pady=(7, 0)
+        )
+
         actions = ttk.Frame(form)
         actions.grid(row=3, columnspan=3, sticky="ew", pady=(10, 0))
         self.generation_count = ttk.Frame(actions)
         ttk.Label(self.generation_count, text="Images").pack(side="left", padx=(0, 6))
         ttk.Spinbox(self.generation_count, from_=1, to=float("inf"), width=5, textvariable=self.count).pack(side="left")
-        self.keep_label = ttk.Label(actions, text="Keep top")
-        self.keep_label.pack(side="left", padx=(0, 6))
-        ttk.Spinbox(actions, from_=1, to=float("inf"), width=5, textvariable=self.top).pack(side="left")
+        self.keep = ttk.Frame(actions)
+        ttk.Label(self.keep, text="Keep top").pack(side="left", padx=(0, 6))
+        ttk.Spinbox(self.keep, from_=1, to=float("inf"), width=5, textvariable=self.top).pack(side="left")
         self.start = ttk.Button(actions, style="Run.TButton", command=self.start_batch)
         self.start.pack(side="right")
 
@@ -315,25 +332,39 @@ class RankingWindow:
         self.recycle_button.grid(row=0, column=2, sticky="w")
         self.folder_button = ttk.Button(buttons, text="Open shortlist", command=self.open_folder, state="disabled")
         self.folder_button.grid(row=1, column=0, sticky="w", pady=(4, 0))
+        self.mask_button = ttk.Button(buttons, text="Open SAM3 masks", command=self.open_masks)
+        self.mask_button.grid(row=1, column=1, sticky="w", pady=(4, 0))
+        self.mask_button.grid_remove()
 
     def change_mode(self):
-        if self.mode.get() == "generate":
-            self.rank_form.grid_remove()
-            self.generate_form.grid(row=2, columnspan=3, sticky="ew")
-            self.generation_count.pack(side="left", before=self.keep_label, padx=(0, 14))
-            self.start.configure(text="Generate and rank", width=22)
-        else:
-            self.generate_form.grid_remove()
-            self.rank_form.grid(row=2, columnspan=3, sticky="ew")
-            self.generation_count.pack_forget()
-            self.start.configure(text="Rank images", width=22)
+        mode = self.mode.get()
+        forms = {"generate": self.generate_form, "rank": self.rank_form, "swap": self.swap_form}
+        for form in forms.values():
+            form.grid_remove()
+        forms[mode].grid(row=2, columnspan=3, sticky="ew")
+        self.reference_label.configure(text="Body photo" if mode == "swap" else "Reference photo")
+        self.reference_entry.configure(textvariable=self.body if mode == "swap" else self.reference)
+        self.generation_count.pack_forget()
+        self.keep.pack_forget()
+        if mode != "swap":
+            self.keep.pack(side="left")
+        if mode == "generate":
+            self.generation_count.pack(side="left", before=self.keep, padx=(0, 14))
+        labels = {"generate": "Generate and rank", "rank": "Rank images", "swap": "Swap and score"}
+        self.start.configure(text=labels[mode], width=22)
 
     def choose_reference(self):
-        photo = filedialog.askopenfilename(parent=self.root, title="Choose a reference photo",
+        if self.mode.get() == "swap":
+            self.choose_photo(self.body, "Choose the body photo")
+        else:
+            self.choose_photo(self.reference, "Choose a reference photo")
+
+    def choose_photo(self, value, title):
+        photo = filedialog.askopenfilename(parent=self.root, title=title,
                                           filetypes=[("Images", "*.jpg *.jpeg *.png *.webp *.bmp *.tif *.tiff *.ppm"),
                                                      ("All files", "*.*")])
         if photo:
-            self.reference.set(photo)
+            value.set(photo)
 
     def choose_folder(self):
         folder = filedialog.askdirectory(parent=self.root, title="Choose the folder containing your edits")
@@ -358,6 +389,9 @@ class RankingWindow:
             self.lora_summary.set(label)
 
     def start_batch(self):
+        if self.mode.get() == "swap":
+            self.start_head_swap()
+            return
         reference = Path(self.reference.get().strip())
         if not reference.is_file():
             self.status.set("Choose a reference photo first.")
@@ -385,15 +419,28 @@ class RankingWindow:
                 self.status.set("Enter an edit prompt first.")
                 return
 
+        self.start_operation(run_batch, reference.resolve(), images=images, instruction=instruction, count=count, top=top,
+                             loras=self.loras)
+
+    def start_head_swap(self):
+        body = Path(self.body.get().strip())
+        identity = Path(self.identity.get().strip())
+        if not body.is_file() or not identity.is_file():
+            self.status.set("Choose a body photo and an identity photo first.")
+            return
+        from head_swap import swap_head
+
+        self.start_operation(swap_head, body.resolve(), identity.resolve(), whole_head=self.whole_head.get())
+
+    def start_operation(self, operation, *args, **options):
         self.start.state(["disabled"])
-        self.status.set("Preparing the batch…")
-        Thread(target=self.process_batch, args=(reference.resolve(), images, instruction, count, top, self.loras)).start()
+        self.status.set("Preparing images…")
+        Thread(target=self.process, args=(operation, *args), kwargs=options).start()
         self.root.after(100, self.check_events)
 
-    def process_batch(self, reference, images, instruction, count, top, loras):
+    def process(self, operation, *args, **options):
         try:
-            result = run_batch(INSTALL, reference, images=images, instruction=instruction, count=count, top=top,
-                               progress=self.events.put, loras=loras)
+            result = operation(INSTALL, *args, progress=self.events.put, **options)
         except Exception as error:
             self.events.put(error)
         else:
@@ -431,6 +478,12 @@ class RankingWindow:
         self.rows.clear()
         self.folder = result.folder
         self.folder_button.state(["!disabled"])
+        if (result.folder.parent / "masks").is_dir():
+            self.table.configure(displaycolumns=("rank", "score", "file"))
+            self.mask_button.grid()
+        else:
+            self.table.configure(displaycolumns="#all")
+            self.mask_button.grid_remove()
         with (result.folder / "ranking.csv").open(newline="", encoding="utf-8-sig") as stream:
             for row in csv.DictReader(stream):
                 filename = Path(row["original_file"]).name or "—"
@@ -440,7 +493,7 @@ class RankingWindow:
         items = self.table.get_children()
         if items:
             self.table.selection_set(items[0])
-        self.status.set(f"Scored {result.scored} of {result.total} images. Shortlist and ranking.csv saved.")
+        self.status.set(f"Scored {result.scored} of {result.total} images. Results and ranking.csv saved.")
 
     def selected_files(self) -> tuple[Path, ...]:
         selection = self.table.selection()
@@ -531,6 +584,10 @@ class RankingWindow:
     def open_folder(self):
         if self.folder:
             self.open_path(self.folder)
+
+    def open_masks(self):
+        if self.folder:
+            self.open_path(self.folder.parent / "masks")
 
     def open_path(self, path):
         try:

@@ -59,18 +59,23 @@ def write_ranking(candidates: list[Candidate], folder: Path, top: int) -> int:
     return len(scored)
 
 
-def score_directory(reference: Path, images: Path, install: Path) -> list[Candidate]:
+def load_identity_scorer(install: Path):
     scorer_dir = install / "custom_nodes" / "comfyui_identity_score"
     if not (scorer_dir / "identity_core.py").is_file():
         raise ValueError(f"Local Identity Score extension not found at {scorer_dir}")
-    sys.path.insert(0, str(scorer_dir))
+    if str(scorer_dir) not in sys.path:
+        sys.path.insert(0, str(scorer_dir))
     import identity_core as scorer
 
+    return scorer, scorer.default_model_paths(scorer_dir)
+
+
+def score_directory(reference: Path, images: Path, install: Path) -> list[Candidate]:
+    scorer, models = load_identity_scorer(install)
     files = [path for path in scorer.iter_image_files(images, False) if path.resolve() != reference.resolve()]
     if not files:
         raise ValueError(f"No candidate images in {images}")
 
-    models = scorer.default_model_paths(scorer_dir)
     # Match the detector settings in the Flux 9B Image Editing workflow.
     source = scorer.detect_best_face(scorer.load_image_bgr(reference), models, 0.7, "largest")
     if source is None:
@@ -92,7 +97,14 @@ def score_directory(reference: Path, images: Path, install: Path) -> list[Candid
     return candidates
 
 
-def request_json(route: str, body: dict | None = None) -> dict:
+def image_selection(path: Path) -> dict:
+    selection = io.StringIO()
+    csv.writer(selection, quoting=csv.QUOTE_ALL).writerow([str(path)])
+    return dict(source_mode="selection", favorite="None", folder=str(path.parent),
+                selected_images=selection.getvalue().rstrip(), favorite_prompt="")
+
+
+def request_bytes(route: str, body: dict | None = None) -> bytes:
     connection = HTTPConnection("127.0.0.1", 8192, timeout=15)
     try:
         if body is None:
@@ -100,9 +112,12 @@ def request_json(route: str, body: dict | None = None) -> dict:
         else:
             connection.request("POST", route, json.dumps(body), {"Content-Type": "application/json"})
         response = connection.getresponse()
-        data = json.loads(response.read())
+        data = response.read()
         if response.status != 200:
-            error = data.get("error", {})
+            try:
+                error = json.loads(data).get("error", {})
+            except (ValueError, AttributeError):
+                error = {}
             message = error.get("message", response.reason) if isinstance(error, dict) else error
             raise RuntimeError(f"ComfyUI {route} returned {response.status}: {message}")
         return data
@@ -110,6 +125,10 @@ def request_json(route: str, body: dict | None = None) -> dict:
         raise RuntimeError(f"ComfyUI {route}: {error}") from error
     finally:
         connection.close()
+
+
+def request_json(route: str, body: dict | None = None) -> dict:
+    return json.loads(request_bytes(route, body))
 
 
 def available_loras() -> list[str]:
@@ -183,10 +202,7 @@ def generate_candidates(install: Path, run: str, reference: Path, instruction: s
         for index, (name, strength) in enumerate(loras, 1):
             loader["inputs"][f"lora_{index}"] = {"on": True, "lora": name, "strength": strength}
 
-    selection = io.StringIO()
-    csv.writer(selection, quoting=csv.QUOTE_ALL).writerow([str(reference)])
-    graph["1"]["inputs"].update(source_mode="selection", favorite="None", folder=str(reference.parent),
-                                selected_images=selection.getvalue().rstrip(), favorite_prompt="")
+    graph["1"]["inputs"].update(image_selection(reference))
     graph["65"]["inputs"]["text"] = instruction
     graph["50"]["inputs"]["batch_size"] = 1
     save_subfolder = f"identity-ranking/{run}/candidates"

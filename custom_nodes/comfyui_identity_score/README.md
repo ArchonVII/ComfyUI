@@ -37,6 +37,8 @@ Open the **ComfyUI Face Ranking** shortcut on the Windows desktop. Choose the re
 
 In Generate mode, **Add LoRAs** lists the LoRAs installed on the 8192 server. Choose Flux/Klein LoRAs and set each strength. The selected stack applies to every image in the batch.
 
+Use **Swap with SAM3** for a body photo and a separate identity photo. The default transfers the face into the body photo's existing landmarks and masks the blend with SAM3. Select **Replace whole head, including hair** to align the masked identity head to the body photo. Whole-head swaps work best when both heads face a similar direction and have similar lighting. **Open SAM3 masks** shows the two masks used for the result.
+
 Select a result and use **Save photo** to copy it to a folder you choose. **Recycle photo** confirms the exact original and any automatic shortlist copy for that row before sending them to the Windows Recycle Bin. The CSV records the original batch ranking.
 
 The Windows shortcut uses the installation's `.venv\Scripts\pythonw.exe` to open `scripts\identity_ranking_window.py`. Generate mode requires ComfyUI running on port 8192. Rank mode can work while ComfyUI is closed.
