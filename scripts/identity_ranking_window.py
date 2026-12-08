@@ -94,8 +94,9 @@ class LoraPicker(tk.Toplevel):
         ttk.Button(actions, text="Use LoRAs", style="Run.TButton", command=self.apply).pack(side="right")
         ttk.Button(actions, text="Cancel", command=self.destroy).pack(side="right", padx=(0, 8))
         self.refresh_stack()
-        if self.available:
-            self.name.current(0)
+        if rows := self.stack.get_children():
+            self.stack.selection_set(rows[0])
+            self.select()
         self.update_idletasks()
         width = max(self.winfo_reqwidth(), 640)
         height = max(self.winfo_reqheight(), 360)
