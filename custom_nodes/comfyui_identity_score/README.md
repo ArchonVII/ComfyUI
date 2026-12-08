@@ -33,7 +33,11 @@ Restart the ComfyUI server after installing or updating this extension. A browse
 
 ## Rank a batch locally
 
-From the 8192 installation directory, use its Python environment to run the script:
+Open the **ComfyUI Face Ranking** shortcut on the Windows desktop. Choose the reference photo, then choose **Generate Flux edits** or **Rank existing images**. Select a row to preview the image or click **Open shortlist** to view the copies in Explorer.
+
+The Windows shortcut uses the installation's `.venv\Scripts\pythonw.exe` to open `scripts\identity_ranking_window.py`. Generate mode requires ComfyUI running on port 8192. Rank mode can work while ComfyUI is closed.
+
+For automation, the same tool is available from the 8192 installation directory:
 
 ```powershell
 .\.venv\Scripts\python.exe .\scripts\rank_identity_images.py generate --reference 'C:\photos\reference.jpg' --prompt 'Change the shirt to blue. Preserve the face.' --count 8 --top 3

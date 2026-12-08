@@ -11,6 +11,7 @@ import secrets
 import shutil
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from http.client import HTTPConnection, HTTPException
 from pathlib import Path
@@ -26,6 +27,14 @@ class Candidate:
     score: float | None = None
     seed: int | None = None
     issue: str = ""
+
+
+@dataclass(frozen=True)
+class BatchResult:
+    folder: Path
+    scored: int
+    attempted: int
+    total: int
 
 
 def write_ranking(candidates: list[Candidate], folder: Path, top: int) -> int:
@@ -103,7 +112,7 @@ def request_json(route: str, body: dict | None = None) -> dict:
         connection.close()
 
 
-def wait_for_result(prompt_id: str, timeout: int) -> dict:
+def wait_for_result(prompt_id: str, timeout: int, progress: Callable[[str], None]) -> dict:
     deadline = time.monotonic() + timeout
     next_update = time.monotonic() + 60
     while True:
@@ -114,8 +123,7 @@ def wait_for_result(prompt_id: str, timeout: int) -> dict:
         if now >= deadline:
             raise TimeoutError(f"Still waiting for ComfyUI prompt {prompt_id}. The job was left in ComfyUI.")
         if now >= next_update:
-            sys.stdout.write(f"Still waiting for ComfyUI prompt {prompt_id}\n")
-            sys.stdout.flush()
+            progress("Waiting for ComfyUI to finish the current image.")
             next_update = now + 60
         time.sleep(min(2, deadline - now))
 
@@ -147,7 +155,8 @@ def read_generated_candidate(history: dict, seed: int, output: Path, manifests: 
 
 
 def generate_candidates(install: Path, run: str, reference: Path, instruction: str,
-                        count: int, first_seed: int, timeout: int) -> list[Candidate]:
+                        count: int, first_seed: int, timeout: int,
+                        progress: Callable[[str], None]) -> list[Candidate]:
     if not reference.is_file():
         raise ValueError(f"Reference image does not exist: {reference}")
     runtime = install / "runtime"
@@ -172,20 +181,39 @@ def generate_candidates(install: Path, run: str, reference: Path, instruction: s
 
     candidates = []
     for index, seed in enumerate(range(first_seed, first_seed + count), 1):
-        sys.stdout.write(f"Queueing {index}/{count}, seed {seed}\n")
-        sys.stdout.flush()
+        progress(f"Queueing {index} of {count}, seed {seed}")
         graph["46"]["inputs"]["noise_seed"] = seed
         graph["53"]["inputs"]["filename_prefix"] = f"{save_subfolder}/seed-{seed}"
         graph["58"]["inputs"]["run_label"] = f"seed-{seed}"
         try:
             submission = request_json("/prompt", {"prompt": graph, "client_id": run})
-            history = wait_for_result(submission["prompt_id"], timeout)
+            history = wait_for_result(submission["prompt_id"], timeout, progress)
         except (OSError, RuntimeError, ValueError) as error:
             candidates.append(Candidate(None, seed=seed, issue=str(error)))
-            sys.stderr.write(f"Stopped after seed {seed}: {error}\n")
+            progress(f"Stopped after seed {seed}. {error}")
             break
         candidates.append(read_generated_candidate(history, seed, output, manifests))
     return candidates
+
+
+def run_batch(install: Path, reference: Path, *, progress: Callable[[str], None],
+              images: Path | None = None, instruction: str = "", count: int = 1,
+              top: int = 3, seed: int | None = None, timeout: int = 900) -> BatchResult:
+    run = uuid4().hex[:12]
+    if images is not None:
+        progress("Scoring saved images against the reference.")
+        candidates = score_directory(reference, images, install)
+        folder = images / f"ranked-{run}"
+        total = len(candidates)
+    else:
+        seed = seed if seed is not None else secrets.randbits(48)
+        if not 0 <= seed <= (1 << 64) - count:
+            raise ValueError("The seed range must fit in ComfyUI's unsigned 64-bit seed input.")
+        candidates = generate_candidates(install, run, reference, instruction, count, seed, timeout, progress)
+        folder = install / "runtime" / "output" / "identity-ranking" / run / "shortlist"
+        total = count
+    scored = write_ranking(candidates, folder, top)
+    return BatchResult(folder, scored, len(candidates), total)
 
 
 def positive_int(value: str) -> int:
@@ -214,25 +242,22 @@ def main(argv: list[str] | None = None) -> int:
 
     install = args.install.resolve()
     reference = args.reference.resolve()
-    run = uuid4().hex[:12]
+
+    def progress(message: str) -> None:
+        sys.stdout.write(f"{message}\n")
+        sys.stdout.flush()
+
     try:
         if args.command == "rank":
-            images = args.images.resolve()
-            candidates = score_directory(reference, images, install)
-            folder = images / f"ranked-{run}"
+            result = run_batch(install, reference, progress=progress, images=args.images.resolve(), top=args.top)
         else:
-            seed = args.seed if args.seed is not None else secrets.randbits(48)
-            if not 0 <= seed <= (1 << 64) - args.count:
-                parser.error("the seed range must fit in ComfyUI's unsigned 64-bit seed input")
-            candidates = generate_candidates(install, run, reference, args.prompt, args.count, seed, args.timeout)
-            folder = install / "runtime" / "output" / "identity-ranking" / run / "shortlist"
-        scored = write_ranking(candidates, folder, args.top)
+            result = run_batch(install, reference, progress=progress, instruction=args.prompt, count=args.count,
+                               top=args.top, seed=args.seed, timeout=args.timeout)
     except (OSError, ValueError, ImportError, RuntimeError) as error:
         sys.stderr.write(f"Error: {error}\n")
         return 1
-    total = args.count if args.command == "generate" else len(candidates)
-    sys.stdout.write(f"Scored {scored} of {total} images. Results: {folder}\n")
-    return 0 if scored and len(candidates) == total else 1
+    sys.stdout.write(f"Scored {result.scored} of {result.total} images. Results: {result.folder}\n")
+    return 0 if result.scored and result.attempted == result.total else 1
 
 
 if __name__ == "__main__":
