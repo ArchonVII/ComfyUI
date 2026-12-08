@@ -31,6 +31,21 @@ powershell -ExecutionPolicy Bypass -File C:\tools\image\ComfyUI\custom_nodes\com
 
 Restart the ComfyUI server after installing or updating this extension. A browser refresh alone cannot load the Python node, SQLite service, or `/identity-lab` routes. After the server is back, reload the ComfyUI page so the Identity Lab sidebar extension is current too.
 
+## Rank a batch locally
+
+From the 8192 installation directory, use its Python environment to run the script:
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\rank_identity_images.py generate --reference 'C:\photos\reference.jpg' --prompt 'Change the shirt to blue. Preserve the face.' --count 8 --top 3
+.\.venv\Scripts\python.exe .\scripts\rank_identity_images.py rank --reference 'C:\photos\reference.jpg' --images 'C:\photos\edits' --top 3
+```
+
+`generate` uses the installed `55 - Flux 9B Image Editing API.json` workflow on the local 8192 server. It makes one image per seed and reuses the workflow's saved face scores. Find the originals and shortlist under `runtime/output/identity-ranking/<run>/`.
+
+`rank` scores existing images in the selected folder using its largest face and the same reference photo for every comparison. It runs without the ComfyUI server and writes a `ranked-<run>` subfolder.
+
+The script names shortlist copies by rank and face similarity, for example `01__face-0.839__seed-102.png`. `ranking.csv` records the full precision of the reported scores and flags unavailable scores. Use the shortlist to review edit adherence and image artifacts.
+
 ## Score one output manually
 
 Add `Dual Identity Score` from `arch-image/identity`, then connect:

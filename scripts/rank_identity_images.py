@@ -1,12 +1,23 @@
 """Rank local ComfyUI edits by face similarity and copy a named shortlist."""
 
+from __future__ import annotations
+
 import argparse
 import csv
+import io
+import json
+import math
+import secrets
 import shutil
 import sys
+import time
 from dataclasses import dataclass
+from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 from uuid import uuid4
+
+
+WORKFLOW = "55 - Flux 9B Image Editing API.json"
 
 
 @dataclass
@@ -22,13 +33,14 @@ def write_ranking(candidates: list[Candidate], folder: Path, top: int) -> int:
     scored = sorted((item for item in candidates if item.score is not None), key=lambda item: -item.score)
     unscored = [item for item in candidates if item.score is None]
     columns = ["rank", "face_similarity", "seed", "shortlist_file", "original_file", "issue"]
+    width = max(2, len(str(min(top, len(scored)))))
     with (folder / "ranking.csv").open("w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.writer(stream)
         writer.writerow(columns)
         for rank, item in enumerate(scored, 1):
             shortlist_name = ""
             if rank <= top:
-                width = max(2, len(str(min(top, len(scored)))))
+                assert item.image is not None
                 seed_text = f"__seed-{item.seed}" if item.seed is not None else ""
                 shortlist_name = f"{rank:0{width}d}__face-{item.score:.3f}{seed_text}{item.image.suffix.lower()}"
                 shutil.copyfile(item.image, folder / shortlist_name)
@@ -71,6 +83,111 @@ def score_directory(reference: Path, images: Path, install: Path) -> list[Candid
     return candidates
 
 
+def request_json(route: str, body: dict | None = None) -> dict:
+    connection = HTTPConnection("127.0.0.1", 8192, timeout=15)
+    try:
+        if body is None:
+            connection.request("GET", route)
+        else:
+            connection.request("POST", route, json.dumps(body), {"Content-Type": "application/json"})
+        response = connection.getresponse()
+        data = json.loads(response.read())
+        if response.status != 200:
+            error = data.get("error", {})
+            message = error.get("message", response.reason) if isinstance(error, dict) else error
+            raise RuntimeError(f"ComfyUI {route} returned {response.status}: {message}")
+        return data
+    except HTTPException as error:
+        raise RuntimeError(f"ComfyUI {route}: {error}") from error
+    finally:
+        connection.close()
+
+
+def wait_for_result(prompt_id: str, timeout: int) -> dict:
+    deadline = time.monotonic() + timeout
+    next_update = time.monotonic() + 60
+    while True:
+        history = request_json(f"/history/{prompt_id}")
+        if prompt_id in history:
+            return history[prompt_id]
+        now = time.monotonic()
+        if now >= deadline:
+            raise TimeoutError(f"Still waiting for ComfyUI prompt {prompt_id}. The job was left in ComfyUI.")
+        if now >= next_update:
+            sys.stdout.write(f"Still waiting for ComfyUI prompt {prompt_id}\n")
+            sys.stdout.flush()
+            next_update = now + 60
+        time.sleep(min(2, deadline - now))
+
+
+def read_generated_candidate(history: dict, seed: int, output: Path, manifests: Path) -> Candidate:
+    if history.get("status", {}).get("status_str") != "success":
+        messages = history.get("status", {}).get("messages", [])
+        error = next((data.get("exception_message") for kind, data in messages if kind == "execution_error"), None)
+        return Candidate(None, seed=seed, issue=error or "ComfyUI did not complete the generation")
+
+    images = history.get("outputs", {}).get("53", {}).get("images", [])
+    if len(images) != 1 or images[0].get("type") != "output":
+        return Candidate(None, seed=seed, issue="expected one saved image from Flux save node")
+    image = (output / images[0]["filename"]).resolve()
+    if image.parent != output or not image.is_file():
+        return Candidate(None, seed=seed, issue="saved image file could not be located")
+
+    files = list(manifests.glob(f"*-seed-{seed}.json"))
+    if len(files) != 1:
+        return Candidate(image, seed=seed, issue="expected one saved face score for this seed")
+    try:
+        report = json.loads(files[0].read_text(encoding="utf-8"))["identity_report"]
+    except (OSError, ValueError, KeyError):
+        return Candidate(image, seed=seed, issue="saved face score could not be read")
+    score = report.get("active_score", {}).get("cosine_similarity")
+    if report.get("rankable") and isinstance(score, (int, float)) and math.isfinite(score):
+        return Candidate(image, score, seed=seed)
+    return Candidate(image, seed=seed, issue="; ".join(report.get("issues", [])) or "face score unavailable")
+
+
+def generate_candidates(install: Path, run: str, reference: Path, instruction: str,
+                        count: int, first_seed: int, timeout: int) -> list[Candidate]:
+    if not reference.is_file():
+        raise ValueError(f"Reference image does not exist: {reference}")
+    runtime = install / "runtime"
+    workflow = runtime / "user" / "default" / "api_workflows" / "agent" / WORKFLOW
+    graph = json.loads(workflow.read_text(encoding="utf-8-sig"))
+    expected_nodes = {"1": "RandomReferenceImageSource", "46": "RandomNoise", "50": "EmptyFlux2LatentImage",
+                      "53": "SaveImage", "58": "DualIdentityScore", "65": "ReferencePromptCompose"}
+    if any(graph.get(key, {}).get("class_type") != node for key, node in expected_nodes.items()):
+        raise ValueError(f"Unexpected node layout in {workflow}")
+
+    selection = io.StringIO()
+    csv.writer(selection, quoting=csv.QUOTE_ALL).writerow([str(reference)])
+    graph["1"]["inputs"].update(source_mode="selection", favorite="None", folder=str(reference.parent),
+                                selected_images=selection.getvalue().rstrip(), favorite_prompt="")
+    graph["65"]["inputs"]["text"] = instruction
+    graph["50"]["inputs"]["batch_size"] = 1
+    save_subfolder = f"identity-ranking/{run}/candidates"
+    output = (runtime / "output" / save_subfolder).resolve()
+    manifest_subfolder = f"default/identity_score_runs/{run}"
+    manifests = runtime / "user" / manifest_subfolder
+    graph["58"]["inputs"].update(write_manifest=True, manifest_dir=manifest_subfolder)
+
+    candidates = []
+    for index, seed in enumerate(range(first_seed, first_seed + count), 1):
+        sys.stdout.write(f"Queueing {index}/{count}, seed {seed}\n")
+        sys.stdout.flush()
+        graph["46"]["inputs"]["noise_seed"] = seed
+        graph["53"]["inputs"]["filename_prefix"] = f"{save_subfolder}/seed-{seed}"
+        graph["58"]["inputs"]["run_label"] = f"seed-{seed}"
+        try:
+            submission = request_json("/prompt", {"prompt": graph, "client_id": run})
+            history = wait_for_result(submission["prompt_id"], timeout)
+        except (OSError, RuntimeError, ValueError) as error:
+            candidates.append(Candidate(None, seed=seed, issue=str(error)))
+            sys.stderr.write(f"Stopped after seed {seed}: {error}\n")
+            break
+        candidates.append(read_generated_candidate(history, seed, output, manifests))
+    return candidates
+
+
 def positive_int(value: str) -> int:
     number = int(value)
     if number < 1:
@@ -84,20 +201,38 @@ def main(argv: list[str] | None = None) -> int:
                         help="Path to the local 8192 ComfyUI installation (default: parent of scripts/).")
     commands = parser.add_subparsers(dest="command", required=True)
     rank = commands.add_parser("rank", help="Score images in an existing folder against a reference photo.")
-    rank.add_argument("--reference", type=Path, required=True)
     rank.add_argument("--images", type=Path, required=True)
-    rank.add_argument("--top", type=positive_int, default=3, help="Number of shortlist copies (default: 3).")
+    generate = commands.add_parser("generate", help="Run a Flux 9B seed sweep on ComfyUI 8192 and rank the edits.")
+    generate.add_argument("--prompt", required=True, help="Edit instruction to use for every seed.")
+    generate.add_argument("--count", type=positive_int, required=True, help="Number of images to generate.")
+    generate.add_argument("--seed", type=int, default=None, help="First seed (default: choose a random starting seed).")
+    generate.add_argument("--timeout", type=positive_int, default=900, help="Seconds to wait per prompt (default: 900).")
+    for command in (rank, generate):
+        command.add_argument("--reference", type=Path, required=True, help="Photo of the face to preserve.")
+        command.add_argument("--top", type=positive_int, default=3, help="Number of shortlist copies (default: 3).")
     args = parser.parse_args(argv)
 
+    install = args.install.resolve()
+    reference = args.reference.resolve()
+    run = uuid4().hex[:12]
     try:
-        candidates = score_directory(args.reference.resolve(), args.images.resolve(), args.install.resolve())
-        folder = args.images.resolve() / f"ranked-{uuid4().hex[:12]}"
+        if args.command == "rank":
+            images = args.images.resolve()
+            candidates = score_directory(reference, images, install)
+            folder = images / f"ranked-{run}"
+        else:
+            seed = args.seed if args.seed is not None else secrets.randbits(48)
+            if not 0 <= seed <= (1 << 64) - args.count:
+                parser.error("the seed range must fit in ComfyUI's unsigned 64-bit seed input")
+            candidates = generate_candidates(install, run, reference, args.prompt, args.count, seed, args.timeout)
+            folder = install / "runtime" / "output" / "identity-ranking" / run / "shortlist"
         scored = write_ranking(candidates, folder, args.top)
-    except (OSError, ValueError, ImportError) as error:
+    except (OSError, ValueError, ImportError, RuntimeError) as error:
         sys.stderr.write(f"Error: {error}\n")
         return 1
-    sys.stdout.write(f"Scored {scored} of {len(candidates)} images. Results: {folder}\n")
-    return 0 if scored else 1
+    total = args.count if args.command == "generate" else len(candidates)
+    sys.stdout.write(f"Scored {scored} of {total} images. Results: {folder}\n")
+    return 0 if scored and len(candidates) == total else 1
 
 
 if __name__ == "__main__":
