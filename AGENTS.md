@@ -28,6 +28,8 @@ the working tree at `C:\tools\image\ComfyUI` is the running product.
   there are no per-agent restrictions here, and agents may edit what the task
   needs. The main worktree runs on `master`; feature branches merge back to
   `master` when the owner says to land.
+- **2026-12-08 — SAM3 workflow update.** Owner: "fix them" ([approval](https://qa.josephaguir.re/#/q/q_rp4r3v)) for in-place edits to the three named 8192 editor workflows and the Flux identity API workflow.
+  Agent's additions: SAM3 body locking applies when Image 2 and identity finishing are enabled. The workflow control also exposes the Flux edit path.
 
 ## Tooling map
 
