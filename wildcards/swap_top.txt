@@ -1,0 +1,1 @@
+Use reference image 1 as the base. Replace its subject's upper-body garments with the top and visible upper-body layers from reference image 2. Match their colors, cuts, and textures, and fit them to the pose in image 1. Preserve image 1's identity, hair, body proportions, lower-body clothing, footwear, accessories, framing, lighting, and setting.

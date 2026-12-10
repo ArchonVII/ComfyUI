@@ -1,0 +1,1 @@
+Use reference image 1 as the base. Replace the subject's clothing with the visible garments from reference image 2, matching their cuts, layers, colors, fabrics, and patterns. Fit the garments to image 1's body proportions and pose. Preserve image 1's face, hair, footwear, accessories, framing, lighting, and setting.

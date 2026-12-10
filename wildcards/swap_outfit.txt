@@ -1,0 +1,1 @@
+Use reference image 1 as the base. Dress its subject in the complete visible outfit from reference image 2, including garments, footwear, and accessories. Reproduce the outfit's styling and fit it naturally to image 1's body and pose. Preserve image 1's facial identity, hair, body proportions, framing, lighting, and setting.
