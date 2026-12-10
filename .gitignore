@@ -90,3 +90,6 @@ tools/workflow_library/out/
 # Keep local wildcard exports out of Git by default.
 /wildcards/*
 !/wildcards/photo/
+/wildcards/photo/*
+!/wildcards/photo/*.txt
+!/wildcards/photo/README.md

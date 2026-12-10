@@ -112,6 +112,15 @@ if (-not $SkipWildcards) {
         Write-Host "Wildcard export not found at $wildcardSource" -ForegroundColor Yellow
         Write-Host "  run: python -m tools.workflow_library.export_wildcards" -ForegroundColor Yellow
     }
+
+    $photoSource = Join-Path $ComfyRoot 'wildcards\photo'
+    if ((Test-Path $photoSource) -and (Test-Path (Split-Path $wildcardTarget))) {
+        Write-Host "Copying photography wildcards into adaptiveprompts..." -NoNewline
+        $photoTarget = Join-Path $wildcardTarget 'photo'
+        New-Item -ItemType Directory -Force -Path $photoTarget | Out-Null
+        Copy-Item -Path (Join-Path $photoSource '*') -Destination $photoTarget -Force
+        Write-Host " done" -ForegroundColor Green
+    }
 }
 
 Write-Host ""

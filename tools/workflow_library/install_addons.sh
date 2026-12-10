@@ -73,6 +73,13 @@ else
   echo "  run: python -m tools.workflow_library.export_wildcards"
 fi
 
+photo_source="$COMFY_ROOT/wildcards/photo"
+if [ -d "$photo_source" ] && [ -d "$CUSTOM_NODES/comfyui-adaptiveprompts" ]; then
+  echo "Copying photography wildcards into adaptiveprompts..."
+  mkdir -p "$wildcard_target/photo"
+  cp -r "$photo_source/." "$wildcard_target/photo"
+fi
+
 cat <<'NEXT'
 
 Next steps:
