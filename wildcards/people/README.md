@@ -45,6 +45,7 @@ and omit the extension. For example, `wildcards/people/my_lighting.txt` is
 | `__people/interaction__` | Two people sharing an everyday activity, a gesture or a pose |
 | `__people/wardrobe_*__` | One outfit from one randomly chosen decade, from the 1920s through the 2010s |
 | `__people/period_scene_*__` | One period setting from the same range of decades |
+| `__woman__` | Reuse the same reference-woman identity instructions on every run |
 
 Use `__people/wardrobe_1970s__` to stay in a specific decade. Replace
 `1970s` with any decade from `1920s` through `2010s`. The outfits draw on
@@ -60,6 +61,16 @@ lean toward North American homes, shops and public spaces.
 [Computer History Museum](https://www.computerhistory.org/timeline/computers/).
 
 ## Examples
+
+For a reference-based image edit, use `__woman__` for the identity instruction and
+write the requested edit after it. Put the prompt in **Prompt Generator** and
+connect its `prompt` output to your workflow's text encoder.
+
+```text
+__woman__ Change the background to a softly lit cafe.
+```
+
+The bundled `woman.txt` is a single-line file in the installed `wildcards` root.
 
 Draw a complete candid moment and let the camera vary.
 

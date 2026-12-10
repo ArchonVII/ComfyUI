@@ -123,6 +123,12 @@ if (-not $SkipWildcards) {
             Copy-Item -Path (Join-Path $packSource '*') -Destination $packTarget -Force
             Write-Host " done" -ForegroundColor Green
         }
+
+        $womanSource = Join-Path $ComfyRoot 'wildcards\woman.txt'
+        if (Test-Path -LiteralPath $womanSource -PathType Leaf) {
+            New-Item -ItemType Directory -Force -Path $wildcardTarget | Out-Null
+            Copy-Item -LiteralPath $womanSource -Destination $wildcardTarget -Force
+        }
     }
 }
 

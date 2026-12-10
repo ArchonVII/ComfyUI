@@ -81,6 +81,12 @@ if [ -d "$CUSTOM_NODES/comfyui-adaptiveprompts" ]; then
     mkdir -p "$wildcard_target/$pack"
     cp -r "$pack_source/." "$wildcard_target/$pack"
   done
+
+  woman_source="$COMFY_ROOT/wildcards/woman.txt"
+  if [ -f "$woman_source" ]; then
+    mkdir -p "$wildcard_target"
+    cp "$woman_source" "$wildcard_target/"
+  fi
 fi
 
 cat <<'NEXT'
