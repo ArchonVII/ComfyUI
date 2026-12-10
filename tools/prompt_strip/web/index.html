@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Strip Character Details</title>
+  <link rel="stylesheet" href="/editor.css">
+  <script src="/editor.js" defer></script>
+</head>
+<body>
+  <header class="strip">
+    <h1>Strip Character Details</h1>
+    <span>Local processing</span>
+  </header>
+  <main>
+    <p class="intro">Remove character names, appearance, clothing, and expressions. Keep the subject, action, and scene.</p>
+    <form id="editor">
+      <div class="toolbar">
+        <button type="submit" id="strip-details" disabled>Strip character details</button>
+        <output id="status" role="status"></output>
+      </div>
+      <div class="panes">
+        <section class="pane">
+          <div class="pane-heading"><label for="source">Original prompt</label></div>
+          <textarea id="source" placeholder="Paste a generation prompt here" spellcheck="false" autocomplete="off"></textarea>
+        </section>
+        <section class="pane">
+          <div class="pane-heading">
+            <label for="result">Updated prompt</label>
+            <button type="button" id="copy" disabled>Copy</button>
+          </div>
+          <textarea id="result" readonly spellcheck="false"></textarea>
+        </section>
+      </div>
+    </form>
+  </main>
+</body>
+</html>
