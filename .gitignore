@@ -93,3 +93,7 @@ tools/workflow_library/out/
 /wildcards/photo/*
 !/wildcards/photo/*.txt
 !/wildcards/photo/README.md
+!/wildcards/people/
+/wildcards/people/*
+!/wildcards/people/*.txt
+!/wildcards/people/README.md

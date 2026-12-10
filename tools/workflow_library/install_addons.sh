@@ -73,11 +73,14 @@ else
   echo "  run: python -m tools.workflow_library.export_wildcards"
 fi
 
-photo_source="$COMFY_ROOT/wildcards/photo"
-if [ -d "$photo_source" ] && [ -d "$CUSTOM_NODES/comfyui-adaptiveprompts" ]; then
-  echo "Copying photography wildcards into adaptiveprompts..."
-  mkdir -p "$wildcard_target/photo"
-  cp -r "$photo_source/." "$wildcard_target/photo"
+if [ -d "$CUSTOM_NODES/comfyui-adaptiveprompts" ]; then
+  for pack in photo people; do
+    pack_source="$COMFY_ROOT/wildcards/$pack"
+    [ -d "$pack_source" ] || continue
+    echo "Copying $pack wildcards into adaptiveprompts..."
+    mkdir -p "$wildcard_target/$pack"
+    cp -r "$pack_source/." "$wildcard_target/$pack"
+  done
 fi
 
 cat <<'NEXT'
