@@ -46,6 +46,7 @@ and omit the extension. For example, `wildcards/people/my_lighting.txt` is
 | `__people/wardrobe_*__` | One outfit from one randomly chosen decade, from the 1920s through the 2010s |
 | `__people/period_scene_*__` | One period setting from the same range of decades |
 | `__woman__` | Reuse the same reference-woman identity instructions on every run |
+| `__natural_skin__` | Subtle skin texture, tonal variation, and highlights that follow the lighting |
 | `__swap_clothes__` | Transfer visible garments and keep the base footwear and accessories |
 | `__swap_outfit__` | Transfer the whole look, including footwear and accessories |
 | `__swap_top__` | Transfer the top and upper-body layers |
@@ -73,6 +74,12 @@ connect its `prompt` output to your workflow's text encoder.
 
 ```text
 __woman__ Change the background to a softly lit cafe.
+```
+
+Pair the identity instruction with a natural skin finish.
+
+```text
+__woman__ __natural_skin__
 ```
 
 For the swap tokens, send the image to edit as **reference 1** and the image

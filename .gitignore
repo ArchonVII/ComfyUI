@@ -90,6 +90,7 @@ tools/workflow_library/out/
 # Keep local wildcard exports out of Git by default.
 /wildcards/*
 !/wildcards/woman.txt
+!/wildcards/natural_skin.txt
 !/wildcards/swap_clothes.txt
 !/wildcards/swap_outfit.txt
 !/wildcards/swap_top.txt
