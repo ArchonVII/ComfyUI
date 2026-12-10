@@ -31,7 +31,9 @@ and omit the extension. For example, `wildcards/people/my_lighting.txt` is
 | `__people/lingerie__` | Adult lingerie garments and coordinated sets, including bralettes, slips and chemises |
 | `__people/outfit__` | Coordinated looks for work, evenings, weekends and different weather |
 | `__people/daily_scene__` | A small everyday action with its setting already included |
+| `__people/action__` | A small everyday task you can place in a setting of your choice |
 | `__people/setting__` | An everyday location with details you can pair with your own action |
+| `__people/room_details__` | Small signs that someone lives in or regularly uses a room |
 | `__people/standing__` | Standing posture, weight shift, body turn and points of contact |
 | `__people/lying__` | Lying and reclining positions, face up, face down or on one side |
 | `__people/seated__` | Poses on a chair, stool, bench, step or floor |
@@ -42,6 +44,7 @@ and omit the extension. For example, `wildcards/people/my_lighting.txt` is
 | `__people/makeup__` | Everyday, vintage and editorial makeup looks |
 | `__people/interaction__` | Two people sharing an everyday activity, a gesture or a pose |
 | `__people/wardrobe_*__` | One outfit from one randomly chosen decade, from the 1920s through the 2010s |
+| `__people/period_scene_*__` | One period setting from the same range of decades |
 
 Use `__people/wardrobe_1970s__` to stay in a specific decade. Replace
 `1970s` with any decade from `1920s` through `2010s`. The outfits draw on
@@ -49,12 +52,25 @@ Western fashion references.
 [FIT Fashion History Timeline](https://fashionhistory.fitnyc.edu/category/decade-overview/),
 [fashion by the decade](https://www.whowhatwear.com/uk/fashion-by-the-decade).
 
+Use the same decade in the wardrobe and period scene tokens to keep the outfit
+and setting together. The two `*` tokens draw independently. The period scenes
+lean toward North American homes, shops and public spaces.
+[SFO Museum's Art Deco collection](https://www.sfomuseum.org/exhibitions/life-and-style-age-art-deco/gallery),
+[Museum of the Home](https://museumofthehome.org.uk/whats-on/rooms-through-time/),
+[Computer History Museum](https://www.computerhistory.org/timeline/computers/).
+
 ## Examples
 
 Draw a complete candid moment and let the camera vary.
 
 ```text
 An adult woman __people/daily_scene__, __people/casual__, __photo/camera__
+```
+
+Give an everyday action a setting and some lived-in details.
+
+```text
+An adult __people/action__ in a small apartment, __people/room_details__
 ```
 
 Build a portrait from separate choices. If a pose or gesture names a wall,
@@ -74,6 +90,12 @@ Combine a period outfit with hairstyle and makeup choices.
 
 ```text
 Portrait of an adult woman __people/wardrobe_1970s__, __people/hairstyle__, __people/makeup__
+```
+
+Match the wardrobe and setting by decade.
+
+```text
+An adult woman __people/wardrobe_1980s__ __people/period_scene_1980s__, __people/action__
 ```
 
 Start with two adults and let the interaction provide the action.
