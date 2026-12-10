@@ -46,6 +46,11 @@ and omit the extension. For example, `wildcards/people/my_lighting.txt` is
 | `__people/wardrobe_*__` | One outfit from one randomly chosen decade, from the 1920s through the 2010s |
 | `__people/period_scene_*__` | One period setting from the same range of decades |
 | `__woman__` | Reuse the same reference-woman identity instructions on every run |
+| `__swap_clothes__` | Transfer visible garments and keep the base footwear and accessories |
+| `__swap_outfit__` | Transfer the whole look, including footwear and accessories |
+| `__swap_top__` | Transfer the top and upper-body layers |
+| `__swap_bottom__` | Transfer lower-body garments and visible legwear |
+| `__swap_head__` | Transfer the entire head, including face and hair |
 
 Use `__people/wardrobe_1970s__` to stay in a specific decade. Replace
 `1970s` with any decade from `1920s` through `2010s`. The outfits draw on
@@ -70,7 +75,17 @@ connect its `prompt` output to your workflow's text encoder.
 __woman__ Change the background to a softly lit cafe.
 ```
 
-The bundled `woman.txt` is a single-line file in the installed `wildcards` root.
+For the swap tokens, send the image to edit as **reference 1** and the image
+providing the outfit or head as **reference 2**. Put one swap token in
+**Prompt Generator**.
+
+```text
+__swap_outfit__
+```
+
+Use `__swap_head__` by itself when reference 2 supplies the subject's new
+identity. The single-line reference edit files are in the installed
+`wildcards` root.
 
 Draw a complete candid moment and let the camera vary.
 

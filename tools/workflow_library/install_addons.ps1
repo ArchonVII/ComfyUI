@@ -124,10 +124,11 @@ if (-not $SkipWildcards) {
             Write-Host " done" -ForegroundColor Green
         }
 
-        $womanSource = Join-Path $ComfyRoot 'wildcards\woman.txt'
-        if (Test-Path -LiteralPath $womanSource -PathType Leaf) {
+        foreach ($shortcut in @('woman', 'swap_clothes', 'swap_outfit', 'swap_top', 'swap_bottom', 'swap_head')) {
+            $shortcutSource = Join-Path $ComfyRoot "wildcards\$shortcut.txt"
+            if (-not (Test-Path -LiteralPath $shortcutSource -PathType Leaf)) { continue }
             New-Item -ItemType Directory -Force -Path $wildcardTarget | Out-Null
-            Copy-Item -LiteralPath $womanSource -Destination $wildcardTarget -Force
+            Copy-Item -LiteralPath $shortcutSource -Destination $wildcardTarget -Force
         }
     }
 }

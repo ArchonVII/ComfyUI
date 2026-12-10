@@ -1,0 +1,1 @@
+Use reference image 1 as the base. Replace its subject's entire head with the head of the subject in reference image 2, including facial identity, head shape, ears, hairline, and hairstyle. Match the head angle, scale, neck alignment, and lighting to image 1. Preserve image 1's body proportions, pose, clothing, framing, and setting.

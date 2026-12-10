@@ -97,8 +97,8 @@ The add-on installers copy the [photography wildcard pack](../../wildcards/photo
 and the [people wildcard pack](../../wildcards/people/README.md) into
 Adaptive Prompts. Use tokens such as `__photo/lighting__`, `__people/cosplay__`
 and `__people/daily_scene__` in the Prompt Generator node.
-The installers also copy `woman.txt` into the wildcard root for the
-`__woman__` reference identity instruction.
+The installers also copy the single-line reference edit instructions into the
+wildcard root for tokens such as `__woman__`, `__swap_outfit__` and `__swap_head__`.
 
 ## `install_addons.ps1` / `install_addons.sh` — the local half
 

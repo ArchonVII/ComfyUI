@@ -82,11 +82,12 @@ if [ -d "$CUSTOM_NODES/comfyui-adaptiveprompts" ]; then
     cp -r "$pack_source/." "$wildcard_target/$pack"
   done
 
-  woman_source="$COMFY_ROOT/wildcards/woman.txt"
-  if [ -f "$woman_source" ]; then
+  for shortcut in woman swap_clothes swap_outfit swap_top swap_bottom swap_head; do
+    shortcut_source="$COMFY_ROOT/wildcards/$shortcut.txt"
+    [ -f "$shortcut_source" ] || continue
     mkdir -p "$wildcard_target"
-    cp "$woman_source" "$wildcard_target/"
-  fi
+    cp "$shortcut_source" "$wildcard_target/"
+  done
 fi
 
 cat <<'NEXT'
