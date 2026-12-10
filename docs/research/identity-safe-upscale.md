@@ -1,8 +1,15 @@
 # Identity-preserving cleanup and upscaling
 
-The test set was one local 1,920 × 1,440 portrait with a strong magenta cast.
-The workflow defaults to RGB correction and Lanczos 2×. A switch selects
-Real-ESRGAN x2plus for an optional detail pass.
+The supplied folder exposed one local 1,920 × 1,440 PNG with a strong magenta
+cast. The comparison covers that image. Both workflows default to Lanczos 2×
+and have a switch for Real-ESRGAN x2plus.
+
+- **56 - Identity-Safe Photo Cleanup and Upscale** starts with the color grade
+  tuned for the test image.
+- **57 - Identity-Safe Photo Cleanup and Upscale - Neutral** starts with
+  luminance correction at 60% strength and zero brightness, contrast,
+  saturation and RGB offsets. Use this version as the starting point for mixed
+  lighting. Choose RGB and adjust the channels when a specific photo needs it.
 
 ## Color comparison
 
@@ -63,7 +70,10 @@ machine session. The Lanczos route also ran successfully from the ComfyUI
 editor. The test measures one image. Face embedding scores are sensitive to
 color and sampling as well as identity.
 
-The editor file is `user/default/workflows/agent/56 - Identity-Safe Photo Cleanup
-and Upscale.json`. In **Source photo**, choose an image from the input folder.
-**Use learned upscale** toggles the path. Turn **green** down to 0 when the input
-already has neutral color. The color controls are supplied by LayerStyle.
+The neutral workflow was verified on the same available image. Both routes
+again produced 3,840 × 2,880 PNGs. SFace cosine was 0.9874 for Lanczos and
+0.9320 for Real-ESRGAN. The Lanczos output's median luma at source size was
+80, compared with 81 in the source.
+
+In **Source photo**, choose an image from the input folder. **Use learned
+upscale** toggles the path. The color controls are supplied by LayerStyle.

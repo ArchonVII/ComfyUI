@@ -67,6 +67,7 @@ user/default/workflows/agent/**
 !/user/default/workflows/agent/29 - Arch Flux Klein 9B - All Custom Nodes I2I Reference v2.json
 !/user/default/workflows/agent/54 - Flux 9B Local Identity I2I.json
 !/user/default/workflows/agent/56 - Identity-Safe Photo Cleanup and Upscale.json
+!/user/default/workflows/agent/57 - Identity-Safe Photo Cleanup and Upscale - Neutral.json
 !/user/default/api_workflows/
 user/default/api_workflows/**
 !/user/default/api_workflows/agent/
