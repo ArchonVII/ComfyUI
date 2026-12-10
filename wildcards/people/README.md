@@ -4,6 +4,25 @@ Use these tokens in Adaptive Prompts' **Prompt Generator** node. Each token
 draws one line. You can mix them with the `__photo/...__` tokens for cameras,
 lighting and other photographic choices.
 
+## Make a wildcard file
+
+Save a plain UTF-8 `.txt` file, preferably without a byte order mark, with one
+option per line. Each line is a whole option, so it can contain commas.
+
+```text
+soft window light from the left
+direct flash, hard shadows
+warm light from a table lamp
+```
+
+Save the example as `my_lighting.txt` in
+`custom_nodes/comfyui-adaptiveprompts/wildcards/` and use `__my_lighting__`
+in Prompt Generator. For a file in a subfolder, include the folder in the token
+and omit the extension. For example, `wildcards/people/my_lighting.txt` is
+`__people/my_lighting__`.
+
+## Tokens
+
 | Token | What it varies |
 | --- | --- |
 | `__people/cosplay__` | Non-anime characters and their recognizable costume details |
@@ -19,6 +38,18 @@ lighting and other photographic choices.
 | `__people/gesture__` | Hand movements and small actions |
 | `__people/expression__` | Expressions and directions of gaze |
 | `__people/accessories__` | Bags, jewelry, scarves, eyewear and hair accessories |
+| `__people/hairstyle__` | Cuts, waves, braids, locs, ponytails and updos |
+| `__people/makeup__` | Everyday, vintage and editorial makeup looks |
+| `__people/interaction__` | Two people sharing an everyday activity, a gesture or a pose |
+| `__people/wardrobe_*__` | One outfit from one randomly chosen decade, from the 1920s through the 2010s |
+
+Use `__people/wardrobe_1970s__` to stay in a specific decade. Replace
+`1970s` with any decade from `1920s` through `2010s`. The outfits draw on
+Western fashion references.
+[FIT Fashion History Timeline](https://fashionhistory.fitnyc.edu/category/decade-overview/),
+[fashion by the decade](https://www.whowhatwear.com/uk/fashion-by-the-decade).
+
+## Examples
 
 Draw a complete candid moment and let the camera vary.
 
@@ -39,6 +70,20 @@ For cosplay, draw the costume as a full outfit.
 An adult cosplayer __people/cosplay__ in a convention hall, __photo/shot__
 ```
 
+Combine a period outfit with hairstyle and makeup choices.
+
+```text
+Portrait of an adult woman __people/wardrobe_1970s__, __people/hairstyle__, __people/makeup__
+```
+
+Start with two adults and let the interaction provide the action.
+
+```text
+Two adults __people/interaction__, __photo/shot__
+```
+
+## Sources and installation
+
 The cosplay selection draws on convention galleries.
 [GameSpot](https://www.gamespot.com/gallery/best-dc-best-cosplay-from-comic-con-wonder-woman-b/2900-2161/),
 [Rotten Tomatoes](https://editorial.rottentomatoes.com/gallery/san-diego-comic-con-2016-cosplay-photos/),
@@ -47,5 +92,4 @@ and [Bleeding Cool](https://bleedingcool.com/pop-culture/75-san-diego-comic-con-
 
 The workflow add-on installers copy this pack into Adaptive Prompts. To
 install only this pack, copy the `people` folder into
-`custom_nodes/comfyui-adaptiveprompts/wildcards/`. Each text file has one
-prompt fragment per line.
+`custom_nodes/comfyui-adaptiveprompts/wildcards/`.
