@@ -128,3 +128,33 @@ an isolated runtime. The saved workflow opened in the editor and ran from the
 Run button, producing the preview and a 2× PNG. All ten review outputs and the
 comparison sheet remain in `upscale_clean_test/neutral-lighting-results` on the
 local machine.
+
+### Photo-specific white-balance follow-up
+
+Four photos received two additional white-balance trials each in the installed
+ComfyUI 0.26 and LayerStyle runtime on CPU. All other settings came from their
+prior saved PNG prompts. For each photo, the same bright, relatively low-chroma
+pixels were sampled at the source, prior result, and candidate settings. The
+sample tests for tint drift and cannot establish a true neutral reference.
+SFace similarity here uses the source face landmarks to align each candidate.
+
+| Photo | Green / blue settings | Median sampled Lab a*, b* | Face cosine |
+| ---: | --- | --- | ---: |
+| 4 | Prior 0 / 0 | +2.72, −1.36 | 0.974 |
+| 4 | Selected +0.025 / 0 | −0.80, +1.07 | 0.974 |
+| 4 | +0.045 / 0 | −3.43, +3.02 | 0.976 |
+| 5 | Prior 0 / 0 | +1.02, −8.42 | 0.989 |
+| 5 | Selected 0 / −0.025 | −0.02, −4.84 | 0.989 |
+| 5 | 0 / −0.045 | −1.08, −1.42 | 0.989 |
+| 8 | Prior 0 / 0 | +5.27, +18.97 | 0.986 |
+| 8 | Selected 0 / +0.035 | +6.69, +14.02 | 0.985 |
+| 8 | 0 / +0.065 | +7.88, +10.31 | 0.985 |
+| 10 | Prior +0.10 / 0 | +18.83, +12.17 | 0.958 |
+| 10 | +0.10 / +0.025 | +19.91, +7.33 | 0.960 |
+| 10 | Selected +0.12 / +0.03 | +15.99, +8.44 | 0.955 |
+
+The lighter trials on photos 5 and 8 made smaller shifts on the face than
+the stronger candidates. The selected photo 10 trial reduced both residual
+tint components relative to the first grade. The remaining six photos reuse
+the earlier renders. Final PNGs, the comparison, and a settings table derived
+from the embedded PNG prompts are in the local `photo-by-photo` result folder.
