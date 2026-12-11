@@ -2,12 +2,11 @@
 
 Research and local inventory checked December 10, 2026.
 
-Start with **FLUX 3 Image Klein Distilled INT8** in the existing ComfyUI
-0.47 local installation. Generate each angle from the same original photos,
-review the individual panels, then assemble the approved views into a sheet.
-Use Qwen-Image-Edit-2511 with the Multiple Angles LoRA as the first controlled
-comparison if Klein misses the profiles or rear view. This is a recommendation
-from the sources and local inventory. A local turnaround benchmark is pending.
+Start with **FLUX 3 Image Klein Distilled INT8** in the existing offline ComfyUI
+0.47 installation. The [character turnaround workflow](../../user/default/workflows/agent/71%20-%20FLUX%203%20Klein%20Character%20Turnaround.json)
+generates each angle from the original photos and saves the panels and a first
+sheet for review. Use Qwen-Image-Edit-2511 with the Multiple Angles LoRA as the
+first controlled comparison if Klein repeatedly misses the profiles or rear view.
 
 ## Candidates
 
@@ -32,7 +31,7 @@ person-in-scene experiment. That experiment checked camera geometry in scenes.
 It gives no expected pass rate for a studio character sheet.
 [Multi-view evaluation preprint](https://arxiv.org/abs/2609.04603).
 
-## Proposed local workflow
+## Local workflow
 
 1. Start from one sharp, well-lit photo with a clear face. Add a same-person
    three-quarter or profile photo when available, and a full-body photo for
@@ -42,16 +41,73 @@ It gives no expected pass rate for a studio character sheet.
 2. Set the same outfit, simple background, diffuse lighting, expression, and
    posture across the views. Define angles by which side of the person is
    visible so an asymmetric part or accessory can be checked.
-3. Generate one angle per run from the original photos. A useful sheet has
-   four full-body views (front, left profile, right profile, rear) and five
-   closer head views (front, both three-quarter angles, both profiles). Keep
-   the body scale consistent across the full-body row. Render individual
-   panels at about one megapixel as a starting point on the 16 GB RTX 5070 Ti.
-4. Retain the approved panels as separate PNGs and assemble them into a
-   labelled review sheet after generation. This allows a single off-angle or
-   off-identity panel to be regenerated independently.
+3. Select **Primary reference**. To add a second original, select it in
+   **Optional reference**, then select that node and press **Ctrl+M** to enable
+   it. Use **Shared appearance notes** for a detail the photos do not make clear.
+4. Queue the graph. It uses separate fixed-seed samples for four full-body
+   views at 640 × 1024 and five head-and-shoulders views at 512 × 640. Each
+   sample uses the same original inputs and studio setup. The prompts are
+   written as full captions and run directly through the FLUX 3 text encoder.
+   The graph uses local installed weights and built-in nodes.
+5. Review the individual PNGs and 2560 × 1664 labelled sheet under
+   `agent/character-turnaround` in the ComfyUI output directory. The labels
+   identify requested angles. Change the seed in a panel's sampler and queue
+   again to retry a weak panel. ComfyUI can reuse the other cached panels.
 
-## First benchmark
+The installed copy opens with the fictional test subject. When importing into
+another 0.47 installation, select your own input files. The demo images and
+output PNGs are local runtime files.
+
+## Local pilot
+
+ComfyUI 0.47 ran offline on the RTX 5070 Ti (16 GB). The single-reference run
+used one generated full-body front photo. The two-reference run added a
+head-and-shoulders crop from that same source. These runs exercised both input
+paths and each produced nine plain panels and a labelled sheet. ComfyUI reported
+93.4 s for the single-reference pilot and 95.6 s for the two-reference pilot,
+with the GPU serving only the test queue. The second run used the browser's
+serialized graph, with the optional reference enabled.
+
+The table reports SFace cosine similarity to the synthetic front reference
+after YuNet detection. Face view changes affect the values. Rear views had no
+detectable face in either run. A nose position relative to the projected eye
+line provided an angle diagnostic for the left three-quarter retry. That
+diagnostic does not measure yaw in degrees.
+
+| Requested view | One reference | Full-body and head crop |
+| --- | ---: | ---: |
+| Body front | 0.873 | 0.907 |
+| Body left profile | 0.443 | 0.571 |
+| Body right profile | 0.475 | 0.541 |
+| Body rear | — | — |
+| Head front | 0.894 | 0.918 |
+| Head left three-quarter | 0.871 | 0.889 |
+| Head right three-quarter | 0.647 | 0.824 |
+| Head left profile | 0.424 | 0.580 |
+| Head right profile | 0.469 | 0.495 |
+
+The first left three-quarter panel had a nearly centered nose landmark, at
+−0.04 eye spans, and the head crop moved it to −0.13. Three single-panel retries
+gave the following results. The workflow uses the second retry's prompt and
+seed to get a clearer left turn while retaining more similarity than the first
+retry. The first two retries put the direction and visible-face cues first.
+
+| Left three-quarter retry | Seed | Nose offset (eye spans) | SFace cosine |
+| --- | ---: | ---: | ---: |
+| Direction first | 6402355 | −0.37 | 0.589 |
+| Direction first | 6402481 | −0.31 | 0.720 |
+| Original prompt | 6402491 | −0.24 | 0.769 |
+
+The installed workflow was then opened and queued with the ComfyUI Run button.
+The final single-reference run saved the 2560 × 1664 sheet and all nine plain
+PNGs. Its 41.6 s elapsed time includes cache reuse. The optional reference
+toggle was checked in the workflow editor.
+
+The source and crop share the same pose. This pilot gives no estimate for
+identity accuracy against unseen photos of a real person or for how much an
+actual side or back reference would help. Qwen 2511 was not run.
+
+## Held-out reference benchmark
 
 Use the same originals and framing controls for all candidates. Start with
 two subjects that have real front and side photos. Hold out one known side
