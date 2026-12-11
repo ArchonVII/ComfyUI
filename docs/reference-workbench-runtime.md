@@ -1,7 +1,15 @@
 # Reference Workbench runtime maintenance
 
-Deployment target: the separate ComfyUI instance on port 8192, installed at
-`C:\tools\image\ComfyUI-v0.34.2-h3-test` (actual ComfyUI version 0.35.1).
+Open the Reference Workbench at http://127.0.0.1:8192/. Its desktop shortcut
+runs `C:\tools\image\ComfyUI-v0.34.2-h3-test\Start-H3-Test.ps1`.
+The installed launcher matches [scripts/Start-H3-Test.ps1](../scripts/Start-H3-Test.ps1).
+It runs ComfyUI 0.47.0 from `C:\tools\image\ComfyUI-v0.47-local` with the
+custom nodes, models and `runtime` data directories from the existing 8192 install.
+The newer Python environment also reads packages from the 8192 environment.
+
+To switch back to 0.35.1, wait for the 8192 queue to empty, stop its server,
+then copy `Start-H3-Test-v0.35.1.ps1` over `Start-H3-Test.ps1` in
+`C:\tools\image\ComfyUI-v0.34.2-h3-test` and open the same shortcut.
 
 The companion package is `custom_nodes/comfyui_arch_reference_workbench`.
 Copy package Python/web files along with the updated Random Reference Source
