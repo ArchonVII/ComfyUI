@@ -1,8 +1,8 @@
 # Identity-preserving cleanup and upscaling
 
-The supplied folder exposed one local 1,920 × 1,440 PNG with a strong magenta
-cast. The comparison covers that image. Both workflows default to Lanczos 2×
-and have a switch for Real-ESRGAN x2plus.
+The initial comparison used one local 1,920 × 1,440 PNG with a strong magenta
+cast. The lighting revision below uses the full ten-photo set. All three
+workflows default to Lanczos 2× and have a switch for Real-ESRGAN x2plus.
 
 - **56 - Identity-Safe Photo Cleanup and Upscale** starts with the color grade
   tuned for the test image.
@@ -10,6 +10,9 @@ and have a switch for Real-ESRGAN x2plus.
   luminance correction at 60% strength and zero brightness, contrast,
   saturation and RGB offsets. Use this version as the starting point for mixed
   lighting. Choose RGB and adjust the channels when a specific photo needs it.
+- **58 - Identity-Safe Upscale - Neutral Lighting and Clarity** corrects the
+  lighting before resizing. It has independent white balance, midtone,
+  shadow, highlight, and sharpening controls plus a before/after preview.
 
 ## Color comparison
 
@@ -77,3 +80,51 @@ again produced 3,840 × 2,880 PNGs. SFace cosine was 0.9874 for Lanczos and
 
 In **Source photo**, choose an image from the input folder. **Use learned
 upscale** toggles the path. The color controls are supplied by LayerStyle.
+
+## Neutral lighting and clarity on the ten-photo set
+
+The old neutral grade enabled only luma normalization. Its output on the
+initial sample had nearly the same median luma as the source. An RGB trial
+with strength 45, brightness +4, and saturation −3 independently stretched
+channel ranges. On the strong magenta sample, the trial with shadow and
+midtone controls increased face-patch Lab a* from 40.3 to 52.6. A stronger
+shadow and highlight prototype also raised already-bright midtones. The
+workflow starts with luminance levels at strength 20, gamma 0.95, shadow
+brightness 1.42, highlight brightness 0.96, and light sharpening at alpha 0.12.
+Its white balance controls act separately from the tone adjustments.
+
+The comparison sheet uses the full default grade on four photos, gamma 0.82
+on one dark photo, and `magenta_green` +0.10 on two cast-heavy photos. Three
+brighter photos use brightness 0, gamma 1.02, shadow brightness 1.16,
+highlight brightness 0.98 and sharpening alpha 0.08. Numbers below identify
+the local comparison rows. The metric samples fit within 640 px on their
+long edge, after reducing each 2× output to the source size. L25 and L50 are
+Lab lightness percentiles. Clip percent counts pixels with at least one
+channel at or above 0.996 after resizing. The right column compares the
+largest detected face before and after using the local YuNet/SFace models.
+
+| Photo | Grade | L25 source → result | L50 source → result | Clip % source → result | Face cosine |
+| ---: | --- | --- | --- | --- | ---: |
+| 1 | Default | 19.1 → 29.6 | 35.6 → 48.7 | 0.26 → 0.01 | 0.938 |
+| 2 | Dark photo | 2.3 → 5.5 | 5.0 → 14.3 | 1.17 → 0.00 | 0.955 |
+| 3 | Default | 9.5 → 15.4 | 21.5 → 31.4 | 2.42 → 0.00 | 0.955 |
+| 4 | Light touch | 38.3 → 41.8 | 60.9 → 63.6 | 1.83 → 0.01 | 0.979 |
+| 5 | Light touch | 44.5 → 46.8 | 54.7 → 56.0 | 3.65 → 0.02 | 0.983 |
+| 6 | Default | 11.5 → 18.8 | 19.8 → 31.1 | 0.38 → 0.04 | 0.961 |
+| 7 | Green +0.10 | 18.2 → 25.1 | 35.1 → 44.2 | 2.14 → 0.13 | 0.963 |
+| 8 | Light touch | 30.4 → 33.3 | 58.0 → 62.7 | 3.05 → 0.00 | 0.979 |
+| 9 | Default | 30.7 → 40.6 | 40.6 → 50.0 | 3.81 → 0.01 | 0.938 |
+| 10 | Green +0.10 | 19.1 → 27.0 | 35.3 → 45.1 | 0.25 → 0.00 | 0.946 |
+
+Face-patch Lab a* on the two tint-corrected photos decreased from 43.9 to 33.0
+and from 40.3 to 24.2. The photo with the stronger cast also ran through
+Real-ESRGAN x2plus at the same settings and gave 0.942 face cosine. The grade
+only adjusts pixels and the upscaling model can change small texture details.
+Neither the metrics nor the workflow determines the correct lighting for a
+scene with no reliable neutral reference.
+
+The new workflow ran using the installed ComfyUI and local LayerStyle pack in
+an isolated runtime. The saved workflow opened in the editor and ran from the
+Run button, producing the preview and a 2× PNG. All ten review outputs and the
+comparison sheet remain in `upscale_clean_test/neutral-lighting-results` on the
+local machine.
