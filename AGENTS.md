@@ -8,6 +8,8 @@ the working tree at `C:\tools\image\ComfyUI` is the running product.
 
 ## Owner decisions
 
+Runtime upgrade decisions are recorded in [docs/decisions/decision-log.md](docs/decisions/decision-log.md).
+
 - **2026-08-25 — no upstream; images never leave the machine.** Owner: "WE do
   not do anything upstream", "everything stays local to the machine or our
   repo, and all images are local to the machine only". Upstream
