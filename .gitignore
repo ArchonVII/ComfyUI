@@ -62,6 +62,7 @@ user/**
 user/default/**
 !/user/default/workflows/
 user/default/workflows/**
+!/user/default/workflows/FLUX 3 - Edit Photo with Prompt Upsampler.json
 !/user/default/workflows/agent/
 user/default/workflows/agent/**
 !/user/default/workflows/agent/29 - Arch Flux Klein 9B - All Custom Nodes I2I Reference v2.json
