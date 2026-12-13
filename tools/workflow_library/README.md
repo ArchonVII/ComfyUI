@@ -91,10 +91,20 @@ The arch-pt nodes keep working unchanged — this reads their catalog, it does
 not replace them. Re-run after editing the catalog; hand edits to the generated
 files are overwritten.
 
+## Photography and people wildcards
+
+The add-on installers copy the [photography wildcard pack](../../wildcards/photo/README.md)
+and the [people wildcard pack](../../wildcards/people/README.md) into
+Adaptive Prompts. Use tokens such as `__photo/lighting__`, `__people/cosplay__`
+and `__people/daily_scene__` in the Prompt Generator node.
+The installers also copy the single-line reference edit instructions into the
+wildcard root for tokens such as `__woman__`, `__swap_outfit__` and `__swap_head__`.
+
 ## `install_addons.ps1` / `install_addons.sh` — the local half
 
 Clones adaptiveprompts, Autocomplete-Plus and g-workflows into `custom_nodes`,
-installs their requirements, and copies the wildcard export into place.
+installs their requirements, and copies the arch-pt export and bundled wildcard
+packs into place.
 
 ```powershell
 .\tools\workflow_library\install_addons.ps1 -ComfyRoot C:\tools\image\ComfyUI
@@ -104,7 +114,9 @@ installs their requirements, and copies the wildcard export into place.
 ./tools/workflow_library/install_addons.sh /path/to/ComfyUI
 ```
 
-Existing clones are skipped unless `-Update` / `UPDATE=1`. Nothing is deleted.
+Existing clones are skipped unless `-Update` / `UPDATE=1`. The copy step
+replaces the installed `archpt` export and updates the bundled files in `photo`
+and `people`.
 SmartGallery is not installed by these scripts — it is a separate application.
 
 ## Tests

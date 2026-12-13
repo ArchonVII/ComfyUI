@@ -1,0 +1,12 @@
+camera at eye level facing the subject
+camera at eye level viewing the subject in profile
+camera at a three-quarter angle to the subject
+camera behind the subject looking in the same direction
+camera slightly above the subject looking down
+camera close to the floor looking across the scene
+low-angle view looking up at the subject
+steep high-angle view looking down on the subject
+camera directly overhead looking straight down
+view from below looking nearly straight up
+over-the-shoulder view toward the scene
+slightly tilted camera with a diagonal horizon

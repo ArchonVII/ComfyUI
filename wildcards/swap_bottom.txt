@@ -1,0 +1,1 @@
+Use reference image 1 as the base. Replace its subject's lower-body garments and legwear with those visible in reference image 2. Fit the garments to image 1's waist, hips, and pose. Preserve image 1's identity, hair, body proportions, top, footwear, accessories, framing, lighting, and setting.

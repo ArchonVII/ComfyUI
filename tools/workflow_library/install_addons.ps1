@@ -112,6 +112,28 @@ if (-not $SkipWildcards) {
         Write-Host "Wildcard export not found at $wildcardSource" -ForegroundColor Yellow
         Write-Host "  run: python -m tools.workflow_library.export_wildcards" -ForegroundColor Yellow
     }
+
+    if (Test-Path (Split-Path $wildcardTarget)) {
+        foreach ($pack in @('photo', 'people')) {
+            $packSource = Join-Path $ComfyRoot "wildcards\$pack"
+            if (-not (Test-Path $packSource -PathType Container)) { continue }
+            Write-Host "Copying $pack wildcards into adaptiveprompts..." -NoNewline
+            $packTarget = Join-Path $wildcardTarget $pack
+            New-Item -ItemType Directory -Force -Path $packTarget | Out-Null
+            Copy-Item -Path (Join-Path $packSource '*') -Destination $packTarget -Force
+            Write-Host " done" -ForegroundColor Green
+        }
+
+        foreach ($shortcut in @(
+            'woman', 'natural_skin',
+            'swap_clothes', 'swap_outfit', 'swap_top', 'swap_bottom', 'swap_head'
+        )) {
+            $shortcutSource = Join-Path $ComfyRoot "wildcards\$shortcut.txt"
+            if (-not (Test-Path -LiteralPath $shortcutSource -PathType Leaf)) { continue }
+            New-Item -ItemType Directory -Force -Path $wildcardTarget | Out-Null
+            Copy-Item -LiteralPath $shortcutSource -Destination $wildcardTarget -Force
+        }
+    }
 }
 
 Write-Host ""

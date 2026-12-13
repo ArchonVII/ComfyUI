@@ -73,6 +73,23 @@ else
   echo "  run: python -m tools.workflow_library.export_wildcards"
 fi
 
+if [ -d "$CUSTOM_NODES/comfyui-adaptiveprompts" ]; then
+  for pack in photo people; do
+    pack_source="$COMFY_ROOT/wildcards/$pack"
+    [ -d "$pack_source" ] || continue
+    echo "Copying $pack wildcards into adaptiveprompts..."
+    mkdir -p "$wildcard_target/$pack"
+    cp -r "$pack_source/." "$wildcard_target/$pack"
+  done
+
+  for shortcut in woman natural_skin swap_clothes swap_outfit swap_top swap_bottom swap_head; do
+    shortcut_source="$COMFY_ROOT/wildcards/$shortcut.txt"
+    [ -f "$shortcut_source" ] || continue
+    mkdir -p "$wildcard_target"
+    cp "$shortcut_source" "$wildcard_target/"
+  done
+fi
+
 cat <<'NEXT'
 
 Next steps:
