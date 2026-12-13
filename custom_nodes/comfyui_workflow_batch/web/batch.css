@@ -1,0 +1,38 @@
+#comfy-workflow-batch {
+  box-sizing: border-box; width: min(850px, 94vw); max-height: 88vh; margin: auto; padding: 0;
+  overflow: auto; color-scheme: dark; color: #e3e8eb; background: #181c21; border: 1px solid #53606a;
+  border-radius: 10px; box-shadow: 0 18px 75px #0009; font: 13px/1.5 ui-monospace, Consolas, monospace;
+}
+#comfy-workflow-batch::backdrop { background: #070a0dc9; }
+#comfy-workflow-batch :is(header,footer) { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; background: #20262c; }
+#comfy-workflow-batch header { border-bottom: 1px solid #424b54; }
+#comfy-workflow-batch h1 { margin: 0; font: 600 21px/1.2 system-ui, sans-serif; }
+#comfy-workflow-batch h2 { margin: 10px 0 5px; font-size: 14px; font-weight: 650; }
+#comfy-workflow-batch .cwb-body { display: grid; grid-template-columns: minmax(200px, .85fr) minmax(0, 1.5fr); }
+#comfy-workflow-batch .cwb-settings { border-right: 1px solid #38414a; }
+#comfy-workflow-batch fieldset { margin: 0; border: 0; min-width: 0; padding: 18px 20px; }
+#comfy-workflow-batch label { display: grid; gap: 5px; margin: 0 0 14px; }
+#comfy-workflow-batch .cwb-check { display: flex; align-items: center; gap: 8px; margin: 0; }
+#comfy-workflow-batch :is(input,select,button) { font: inherit; color: inherit; max-width: 100%; }
+#comfy-workflow-batch :is(input:not([type=checkbox]),select) { box-sizing: border-box; width: 100%; padding: 5px; background: #11161a; border: 1px solid #4a555e; border-radius: 4px; }
+#comfy-workflow-batch button, #comfy-workflow-batch ::file-selector-button { color: #e4eaed; background: #343c44; border: 1px solid #56616b; border-radius: 4px; padding: 4px 9px; cursor: pointer; }
+#comfy-workflow-batch button:disabled { opacity: .5; cursor: default; }
+#comfy-workflow-batch img { max-height: 160px; max-width: 100%; margin: 0 auto 12px; object-fit: contain; }
+#comfy-workflow-batch summary { cursor: pointer; color: #9ad5ec; }
+#comfy-workflow-batch details :is(input,select) { margin: 6px 0; }
+#comfy-workflow-batch ul { margin: 0; padding: 0; list-style: none; max-height: 29vh; overflow: auto; }
+#comfy-workflow-batch ul li { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; align-items: start; padding: 7px 0; border-top: 1px solid #343e45; }
+#comfy-workflow-batch li :is(small,label) { grid-column: 1/-1; margin: 0; }
+#comfy-workflow-batch li { overflow-wrap: anywhere; }
+#comfy-workflow-batch footer { border-top: 1px solid #424b54; }
+#comfy-workflow-batch [data-run] { background: #9cd9ea; color: #12252e; font-weight: bold; padding: 7px 15px; }
+#comfy-workflow-batch section { padding: 0 20px 12px; }
+#comfy-workflow-batch ol { margin: 0; padding-left: 24px; max-height: 24vh; overflow: auto; }
+#comfy-workflow-batch ol li { margin-bottom: 5px; }
+#comfy-workflow-batch ol :is(span,a,small) { display: block; white-space: pre-line; }
+#comfy-workflow-batch a { color: #9ad5ec; }
+#comfy-workflow-batch .cwb-error { color: #ffb9a7; }
+@media (max-width: 640px) {
+  #comfy-workflow-batch .cwb-body { grid-template-columns: 1fr; }
+  #comfy-workflow-batch .cwb-settings { border-right: 0; border-bottom: 1px solid #38414a; }
+}

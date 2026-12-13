@@ -7,6 +7,15 @@ __pycache__/
 /models/
 /temp/
 /custom_nodes/*
+!/custom_nodes/comfyui_workflow_batch/
+/custom_nodes/comfyui_workflow_batch/**
+!/custom_nodes/comfyui_workflow_batch/__init__.py
+!/custom_nodes/comfyui_workflow_batch/web/
+!/custom_nodes/comfyui_workflow_batch/web/*.js
+!/custom_nodes/comfyui_workflow_batch/web/*.mjs
+!/custom_nodes/comfyui_workflow_batch/web/*.css
+!/custom_nodes/comfyui_workflow_batch/tests/
+!/custom_nodes/comfyui_workflow_batch/tests/*.mjs
 !custom_nodes/example_node.py.example
 !/custom_nodes/comfyui_civitai_ingestor/
 !/custom_nodes/comfyui_civitai_ingestor/*.py
