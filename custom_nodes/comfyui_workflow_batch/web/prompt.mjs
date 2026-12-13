@@ -1,4 +1,4 @@
-const sources = new Set(['LoadImage', 'RandomReferenceImageSource', 'LoadImageDataSetFromFolder'])
+const sourceTypes = new Set(['LoadImage', 'RandomReferenceImageSource', 'LoadImageDataSetFromFolder'])
 
 export function inspectPrompt(prompt, info) {
   if (!prompt || typeof prompt !== 'object' || Array.isArray(prompt))
@@ -29,7 +29,7 @@ export function inspectPrompt(prompt, info) {
       if (Array.isArray(value) && value.length === 2) stack.push(String(value[0]))
     }
   }
-  const inputs = Object.keys(prompt).filter(id => connected.has(id) && sources.has(prompt[id].class_type))
+  const inputs = Object.keys(prompt).filter(id => connected.has(id) && sourceTypes.has(prompt[id].class_type))
   if (!inputs.length) throw new Error('No supported image input connected to a saved output.')
   return { prompt, sources: inputs, saves }
 }

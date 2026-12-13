@@ -63,7 +63,7 @@ function buildPanel() {
     <div class="cwb-body"><div class="cwb-settings"><fieldset><label>Source image<input data-image type="file" accept="image/*"></label>
     <img data-preview alt="Selected source image" hidden>
     <label>Runs per workflow<input data-count type="number" value="1" min="1" step="1" required></label>
-    <label class="cwb-check"><input type="checkbox" data-seeds checked> Vary sampler seeds</label>
+    <label class="cwb-check" title="Seeds wired from another node follow that workflow’s settings."><input type="checkbox" data-seeds checked> Vary unlinked sampler seeds</label>
     </fieldset></div><div class="cwb-workflows"><fieldset>
     <label>Workflow files<input type="file" multiple accept=".json,application/json" data-files></label>
     <details><summary>Choose from saved workflows</summary><input aria-label="Filter saved workflows" type="search" placeholder="Filter by name…" data-filter>
@@ -236,7 +236,9 @@ function buildPanel() {
         throw new Error('The selected folder image loader accepts PNG, JPEG or WebP.')
       const upload = new FormData()
       upload.append('image', file, 'source' + suffix.toLowerCase())
-      upload.append('subfolder', 'batch-source-' + crypto.randomUUID())
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))
+      const hash = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('')
+      upload.append('subfolder', 'batch-source-' + hash + suffix.toLowerCase())
       upload.append('type', 'input')
       const photo = await request('/upload/image', { method: 'POST', body: upload })
       for (const entry of entries.values()) {
