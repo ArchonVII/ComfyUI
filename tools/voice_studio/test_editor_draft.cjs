@@ -1,0 +1,13 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const nodes={},saved={};
+const el=id=>nodes[id]??={value:'',checked:true,textContent:'',hidden:false,pause(){},removeAttribute(){},addEventListener(){}};
+const context=vm.createContext({el,structuredClone,localStorage:{getItem(){return null},setItem(k,v){saved[k]=v}},document:{addEventListener(){}}});
+vm.runInContext(fs.readFileSync(__dirname+'/audio-editor.js','utf8'),context);
+const run=s=>vm.runInContext(s,context);
+run("renderPieces=()=>{};pieces=[{audio:'output/dialogue-a.wav',start:1,end:2}];el('assemblyName').value='Keep me';startNewFile();");
+assert.equal(run('pieces.length'),0);
+assert.equal(JSON.parse(saved.voiceStudioAssembly).pieces.length,0);
+run('undoAssembly()');
+assert.equal(run('pieces[0].audio'),'output/dialogue-a.wav');
+assert.equal(nodes.assemblyName.value,'Keep me');
+console.log('PASS: start new file clears only the draft and Undo restores it.');
